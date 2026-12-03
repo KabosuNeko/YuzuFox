@@ -20,7 +20,6 @@ pref("extensions.enabledScopes", 5);
 pref("extensions.getAddons.showPane", false, locked);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false, locked);
 pref("extensions.abuseReport.enabled", false, locked);
-pref("extensions.webcompat-reporter.enabled", false, locked);
 pref("extensions.getAddons.cache.enabled", false, locked);
 pref("extensions.postDownloadThirdPartyPrompt", false);
 pref("extensions.quarantinedDomains.enabled", true);
