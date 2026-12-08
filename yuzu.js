@@ -33,17 +33,16 @@ pref("gfx.webrender.precache-shaders", true);
 pref("gfx.webrender.program-binary-disk", true);
 pref("layers.gpu-process.enabled", true);
 
-// Performance tuning (CachyOS)
+// Performance tuning (CachyOS, with cache sizes lowered for everyday machines)
 // RAM cache (disk cache disabled)
 pref("browser.cache.disk.enable", false);
-pref("browser.cache.memory.capacity", 1048576);
+pref("browser.cache.memory.capacity", 262144);
 pref("browser.privatebrowsing.forceMediaMemoryCache", true);
-pref("media.memory_cache_max_size", 1048576);
-pref("media.memory_caches_combined_limit_kb", 3145728);
+pref("media.memory_cache_max_size", 65536);
 
 // Media buffer
-pref("media.cache_readahead_limit", 7200);
-pref("media.cache_resume_threshold", 3600);
+pref("media.cache_readahead_limit", 3600);
+pref("media.cache_resume_threshold", 1800);
 
 // Image & font cache
 pref("image.cache.size", 33554432);
@@ -54,7 +53,7 @@ pref("network.buffer.cache.count", 48);
 pref("network.ssl_tokens_cache_capacity", 32768);
 pref("browser.tabs.unloadOnLowMemory", true);
 pref("gfx.canvas.accelerated.cache-items", 32768);
-pref("gfx.canvas.accelerated.cache-size", 4096);
+pref("gfx.canvas.accelerated.cache-size", 512);
 pref("gfx.content.skia-font-cache-size", 80);
 
 // JIT thresholds
@@ -69,9 +68,7 @@ pref("network.http.max-persistent-connections-per-server", 10);
 pref("network.http.max-urgent-start-excessive-connections-per-host", 5);
 pref("network.http.pacing.requests.enabled", false);
 pref("network.http.request.max-start-delay", 5);
-pref("network.http.http2.send-buffer-size", 131072);
 pref("network.http.http3.enable", true);
-pref("browser.sessionhistory.max_total_viewers", 10);
 
 // -----------------------------------------------------------------------------
 // FIREFOX 157+ UI SURFACE

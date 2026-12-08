@@ -17,7 +17,7 @@ YuzuFox separates configuration into three layers:
 
 | Layer | Path | Purpose |
 | :--- | :--- | :--- |
-| **System Defaults**<br>`yuzu.js` | Linux: `/usr/lib/firefox/browser/defaults/preferences/yuzu.js`<br>macOS: `Firefox.app/.../defaults/preferences/yuzu.js`<br>Windows: `Program Files\\Mozilla Firefox\\browser\\defaults\\preferences\\yuzu.js` | Hardware video decoding (VA-API/GPU), WebRender, 1GB RAM cache (disables disk cache wear), network buffers, and permanently locks out Mozilla telemetry, AI features, studies, and sponsored tiles. |
+| **System Defaults**<br>`yuzu.js` | Linux: `/usr/lib/firefox/browser/defaults/preferences/yuzu.js`<br>macOS: `Firefox.app/.../defaults/preferences/yuzu.js`<br>Windows: `Program Files\\Mozilla Firefox\\browser\\defaults\\preferences\\yuzu.js` | Hardware video decoding (VA-API/GPU), WebRender, 256 MB RAM cache (disables disk cache wear), network buffers, and permanently locks out Mozilla telemetry, AI features, studies, and sponsored tiles. |
 | **Enterprise Policy**<br>`policies.json` | Linux: `/etc/firefox/policies/policies.json`<br>macOS: `Firefox.app/.../distribution/policies.json`<br>Windows: `Program Files\\Mozilla Firefox\\distribution\\policies.json` | Deploys uBlock Origin out of the box, removes built-in search engine clutter, sets DuckDuckGo default, and disables Mozilla onboarding/promotional popups. |
 | **Profile Overrides**<br>`user.js` | `~/.mozilla/firefox/<profile>/user.js`<br>`~/Library/Application Support/Firefox/Profiles/<profile>/user.js`<br>`%APPDATA%\\Mozilla\\Firefox\\Profiles\\<profile>\\user.js` | Per-profile tuning: Strict ETP, Fingerprinting Protection (FPP), query parameter stripping, CRLite revocation (OCSP disabled), and UI tweaks. Can be replaced or extended per profile. |
 
@@ -28,7 +28,7 @@ YuzuFox separates configuration into three layers:
 
 ## Key Tweaks
 
-- **In-Memory Caching (`browser.cache.disk.enable = false`)**: Directs page cache entirely to RAM with a 1GB limit. Avoids disk I/O latency and SSD write wear.
+- **In-Memory Caching (`browser.cache.disk.enable = false`)**: Directs page cache entirely to RAM with a 256 MB limit. Avoids disk I/O latency and SSD write wear.
 - **Telemetry & Sponsored Purge**: Locks Normandy, Shield studies, PingCentre, Activity Stream ads, Pocket, and the Firefox 159 AI Controls surface (chat, link previews, Smart Window, translations, tab groups).
 - **ETP Strict & Fingerprint Parity**: Employs Mozilla's native Enhanced Tracking Protection (ETP) Strict mode with Total Cookie Protection (dFPI) and Fingerprinting Protection (FPP, which already includes canvas randomization) to isolate trackers, matching the Betterfox baseline with no extra spoofing extensions.
 - **Clean New Tab & CSS Theming**: Retains the search bar and your own Top Sites shortcuts while purging sponsored tiles, Pocket, and AI clutter. Fully compatible with custom `userContent.css` themes.
@@ -58,10 +58,10 @@ yay -S yuzufox-git
 > [!TIP]
 > **Using Wayland? Pair YuzuFox with `firefox-pure` (CachyOS)**
 >
-> [`firefox-pure`](https://aur.archlinux.org/packages/firefox-pure) is an ultra-fast, Wayland-only Firefox build by the CachyOS team with `-O3`, PGO, cross-language LTO, and all Mozilla telemetry purged at compile time. *(This is completely optional — if you are using X11 or simply prefer standard Firefox, you can skip this).*
+> [`firefox-pure`](https://packages.cachyos.org/package/cachyos/x86_64/firefox-pure) is an ultra-fast, Wayland-only Firefox build by the CachyOS team with `-O3`, PGO, cross-language LTO, and all Mozilla telemetry purged at compile time. *(This is completely optional — if you are using X11 or simply prefer standard Firefox, you can skip this).* It is no longer on the AUR, so you need the [CachyOS repositories](https://wiki.cachyos.org/features/optimized_repos/) enabled.
 >
 > **Why replace `cachyos-firefox-settings`?**  
-> `cachyos-firefox-settings` has not been updated in a long time, leaving several preferences outdated. Notably, it completely disables Safe Browsing. While I understand the privacy rationale behind that choice, disabling Safe Browsing entirely for daily use is ill-advised for most users and actually makes your browser fingerprint significantly more unique. No disrespect intended whatsoever — YuzuFox was heavily inspired by CachyOS's work in the first place, and YuzuFox aims to keep those performance gains while modernizing security and privacy for a daily driver.
+> `cachyos-firefox-settings` is rarely updated, leaving several preferences outdated. Notably, it completely disables Safe Browsing. While I understand the privacy rationale behind that choice, disabling Safe Browsing entirely for daily use is ill-advised for most users and actually makes your browser fingerprint significantly more unique. No disrespect intended whatsoever — YuzuFox was heavily inspired by CachyOS's work in the first place, and YuzuFox aims to keep those performance gains while modernizing security and privacy for a daily driver.
 >
 > By default, `firefox-pure` pulls in `cachyos-firefox-settings`, which conflicts with YuzuFox. To install YuzuFox on `firefox-pure`:
 > 1. **Install `yuzufox-git` first**:
@@ -71,7 +71,7 @@ yay -S yuzufox-git
 >    *(If you don't have Firefox yet, this will pull regular Firefox as a dependency).*
 > 2. **Then install `firefox-pure`**:
 >    ```bash
->    paru -S firefox-pure   # or: yay -S firefox-pure
+>    sudo pacman -S firefox-pure
 >    ```
 > 3. Pacman will prompt that `firefox-pure` conflicts with `firefox`. Press **`y`** to remove regular Firefox. It will replace it with `firefox-pure` and keep YuzuFox without pulling in `cachyos-firefox-settings`.
 
@@ -221,7 +221,7 @@ policy fails the build instead of silently doing nothing.
 
 - **DNS**: YuzuFox leaves DNS handling to your operating system: `policies.json` turns Firefox's built-in DoH off by default (`network.trr.mode = 5`, not locked). If you want DoH inside the browser, configure it in `about:preferences#privacy` or check [TIPS.md](TIPS.md).
 - **Safe Browsing**: Standard local hash checks for malware and phishing remain active. Only remote binary upload reputation (`browser.safebrowsing.downloads.remote.enabled`) is disabled to prevent sending download filenames to Google.
-- **Hardware Resources**: With in-memory caching and larger network buffers, expect Firefox to use roughly 500 MB to 1 GB more RAM under heavy browsing compared to default disk caching. See [TIPS.md](TIPS.md) for low-memory tuning.
+- **Hardware Resources**: With in-memory caching and larger network buffers, expect Firefox to use somewhat more RAM under heavy browsing: up to 256 MB for the page cache, plus larger media and canvas caches. See [TIPS.md](TIPS.md) for low-memory tuning.
 
 ---
 

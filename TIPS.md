@@ -71,8 +71,11 @@ YuzuFox installs **uBlock Origin** via enterprise policy. Adding multiple privac
 
 Stick to uBlock Origin plus any tools you strictly need (e.g., password manager, vim bindings).
 
-### Regional Ad Filter Lists (uBlock Origin)
-`policies.json` configures uBlock Origin with universal ad and tracking filters. However, domestic websites (news, video streaming, forums in Vietnam, Germany, Russia, Japan, etc.) frequently use local advertising networks that bypass global English rules.
+### uBlock Origin Filter Lists
+`policies.json` uses the [filters yokoffing recommends](https://github.com/yokoffing/filterlists#recommended-filters-for-ublock-origin), the same set Betterfox links to. Websites can probe what gets blocked to guess which lists you use, so adding or removing lists makes you stand out from other Betterfox users.
+
+#### Regional lists
+Domestic websites (news, video streaming, forums in Vietnam, Germany, Russia, Japan, etc.) frequently use local advertising networks that bypass global English rules.
 
 Enable your region-specific filters directly in uBlock Origin:
 1. Click the **uBlock Origin** extension icon → click the **Dashboard (gears icon)**.
@@ -148,10 +151,9 @@ YuzuFox trades idle memory headroom for lower rendering latency and disk enduran
 | Preference | Default | YuzuFox | Purpose |
 | :--- | :--- | :--- | :--- |
 | `browser.cache.disk.enable` | `true` | `false` | Eliminates disk cache I/O; protects SSDs from continuous small writes |
-| `browser.cache.memory.capacity` | `-1` (auto) | `1048576` | 1 GB memory cache pool |
-| `media.memory_cache_max_size` | auto | `1048576` | 1 GB per media element buffer |
-| `media.memory_caches_combined_limit_kb` | auto | `3145728` | 3 GB total media buffer cap |
-| `browser.sessionhistory.max_total_viewers` | `-1` (auto) | `10` | Caps back/forward (bfcache) snapshots, not tabs; lowers memory at the cost of fewer instant history restores |
+| `browser.cache.memory.capacity` | `-1` (auto) | `262144` | 256 MB memory cache pool |
+| `media.memory_cache_max_size` | `8192` | `65536` | 64 MB per media element buffer |
+| `gfx.canvas.accelerated.cache-size` | `256` | `512` | 512 MB accelerated canvas cache |
 
 ### GPU Acceleration
 | Preference | Default | YuzuFox | Purpose |
@@ -179,10 +181,10 @@ To confirm that your GPU is decoding video rather than consuming CPU:
 If your system has limited physical memory, add these lines to `user-overrides.js`:
 
 ```js
-user_pref("browser.cache.memory.capacity", 524288);          // 512 MB cache
-user_pref("media.memory_caches_combined_limit_kb", 1048576);   // 1 GB media limit
+user_pref("browser.cache.memory.capacity", 65536);           // 64 MB cache
+user_pref("gfx.canvas.accelerated.cache-size", 256);         // Stock canvas cache
 user_pref("browser.sessionhistory.max_total_viewers", 3);    // 3 back/forward pages
-user_pref("media.memory_cache_max_size", 262144);            // 256 MB per media stream
+user_pref("media.memory_cache_max_size", 8192);              // Stock, 8 MB per media stream
 user_pref("network.http.max-connections", 900);              // Stock connection count
 ```
 
