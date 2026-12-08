@@ -92,14 +92,22 @@ bash install.sh --dry-run       # Print target paths without writing
 bash install.sh --uninstall     # Clean up installed files
 ```
 
-*Existing `user.js` files are backed up as `user.js.yuzubak`.* System-wide
+*Your own `user.js` is backed up as `user.js.yuzubak`. Updates save the previous
+YuzuFox version as `user.js.yuzuprev` and leave that backup alone.* System-wide
 `policies.json` and `yuzu.js` are backed up the same way before being replaced;
 uninstalling restores those backups.
 
+**Your own preferences** go in `user-overrides.js` next to `user.js` in the profile
+folder. Both installers append it to `user.js`, so your changes survive updates.
+Rerun the installer after editing it.
+
 > [!NOTE]
 > On Linux the system installer auto-detects `/usr/lib/firefox`,
-> `/usr/lib64/firefox`, and the `firefox-esr` equivalents. ESR deployments use
-> `/etc/firefox-esr/policies` instead of `/etc/firefox/policies`.
+> `/usr/lib64/firefox`, and the `firefox-esr` equivalents. Policies always go to
+> `/etc/firefox/policies`, which ESR reads too.
+>
+> **Snap** Firefox gets `policies.json` and `user.js`, but cannot load `yuzu.js`.
+> **Flatpak** Firefox gets `user.js` only, because it reads neither system file.
 
 ### Windows (PowerShell)
 
@@ -107,8 +115,11 @@ Open an Administrator PowerShell prompt:
 
 ```powershell
 irm https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main/install.ps1 -OutFile install.ps1
-.\install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
+
+Windows blocks scripts by default; `-ExecutionPolicy Bypass` allows this one run only.
+To use the flags below, add them to the end of that command.
 
 Flags:
 ```powershell
@@ -128,12 +139,13 @@ To update, rerun the installer script or pull the latest package from AUR (`paru
 
 > [!IMPORTANT]
 > **Updating YuzuFox?**  
-> Firefox writes preferences from `user.js` into your profile's persistent `prefs.js` file on startup. If a newer YuzuFox version removes or reverts a preference back to Firefox defaults, `prefs.js` will keep holding the old value unless cleared. To ensure newly updated settings and defaults take effect cleanly, **close Firefox completely** and delete `prefs.js` before updating:
+> Firefox copies preferences from `user.js` into your profile's `prefs.js` on startup. If a newer YuzuFox version drops a preference, `prefs.js` keeps the old value until you reset it. After updating with the script, compare the previous and new files in your profile folder:
 > ```bash
-> killall firefox firefox-bin 2>/dev/null
-> rm ~/.mozilla/firefox/*.default*/prefs.js
+> diff user.js.yuzuprev user.js
 > ```
-> *(Firefox will automatically regenerate a fresh `prefs.js` on next launch. Your bookmarks, extensions, history, and saved passwords are stored in separate SQLite databases and remain completely safe).*
+> For each preference that was removed, open `about:config`, search for it, and click the reset arrow.
+>
+> **Do not delete `prefs.js`.** It also holds your own Firefox settings and the internal IDs that link extensions to their stored data, so deleting it can make extension data (userscripts, styles, settings) unreachable.
 
 ### Uninstallation
 
@@ -144,7 +156,7 @@ To uninstall:
 bash install.sh --uninstall --all
 
 # Windows
-.\install.ps1 -Uninstall -All
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -All
 
 # Arch Linux package
 sudo pacman -R yuzufox-git
@@ -207,7 +219,7 @@ policy fails the build instead of silently doing nothing.
 
 ## Technical Notes
 
-- **DNS**: YuzuFox leaves DNS handling to your operating system (`network.trr.*` untouched). If you want DoH inside the browser, configure it in `about:preferences#privacy` or check [TIPS.md](TIPS.md).
+- **DNS**: YuzuFox leaves DNS handling to your operating system: `policies.json` turns Firefox's built-in DoH off by default (`network.trr.mode = 5`, not locked). If you want DoH inside the browser, configure it in `about:preferences#privacy` or check [TIPS.md](TIPS.md).
 - **Safe Browsing**: Standard local hash checks for malware and phishing remain active. Only remote binary upload reputation (`browser.safebrowsing.downloads.remote.enabled`) is disabled to prevent sending download filenames to Google.
 - **Hardware Resources**: With in-memory caching and larger network buffers, expect Firefox to use roughly 500 MB to 1 GB more RAM under heavy browsing compared to default disk caching. See [TIPS.md](TIPS.md) for low-memory tuning.
 

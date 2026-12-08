@@ -17,6 +17,8 @@
 #     Linux  /usr/lib/firefox/browser/defaults/preferences/yuzu.js
 #     macOS  /Applications/Firefox.app/Contents/Resources/browser/defaults/preferences/yuzu.js
 #
+# Put your own prefs in <profile>/user-overrides.js; they are appended to user.js.
+#
 # Usage:
 #   ./install.sh                   install system settings + ask for profiles
 #   ./install.sh --system-only     system-wide settings only
@@ -26,7 +28,8 @@
 
 set -euo pipefail
 
-REPO_URL="https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main"
+# YUZUFOX_REPO_URL lets CI install the files of the commit under test.
+REPO_URL="${YUZUFOX_REPO_URL:-https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main}"
 POLICIES_URL="$REPO_URL/policies.json"
 PREFS_URL="$REPO_URL/yuzu.js"
 USERJS_URL="$REPO_URL/user.js"
@@ -86,7 +89,9 @@ detect_linux_prefs_dir() {
         /usr/lib64/firefox-esr \
         /opt/firefox \
         /usr/local/lib/firefox; do
-        if [ -d "$dir/browser/defaults/preferences" ]; then
+        # omni.ja ships with every build; the preferences directory may not exist
+        # yet, or may be left over from an install that wrote to the wrong place.
+        if [ -f "$dir/omni.ja" ]; then
             printf '%s\n' "$dir/browser/defaults/preferences"
             return 0
         fi
@@ -101,6 +106,7 @@ require_tty() {
     [ -t 0 ] || die "cannot prompt: stdin is not a terminal (curl | bash). Use --all, or download and run locally: curl -fsSL -o yuzufox-install.sh $REPO_URL/install.sh && bash yuzufox-install.sh"
 }
 
+PREFS_FOUND=1
 OS="$(detect_os)"
 [ "$OS" = "unsupported" ] && {
     echo "!!! Error: unsupported OS '$(uname -s)'." >&2
@@ -114,12 +120,12 @@ case "$OS" in
         if PREFS_DIR=$(detect_linux_prefs_dir); then
             PREFS_DEST="$PREFS_DIR/yuzu.js"
         else
+            # Snap, Flatpak or a custom location: only used to clean up on uninstall.
+            PREFS_FOUND=0
             PREFS_DEST="/usr/lib/firefox/browser/defaults/preferences/yuzu.js"
         fi
-        case "$PREFS_DEST" in
-            *firefox-esr*) POLICIES_DEST="/etc/firefox-esr/policies/policies.json" ;;
-            *)             POLICIES_DEST="/etc/firefox/policies/policies.json" ;;
-        esac
+        # Firefox derives this from its application name, so ESR reads it too.
+        POLICIES_DEST="/etc/firefox/policies/policies.json"
         ;;
     macos)
         APP_DIR="/Applications/Firefox.app"
@@ -143,10 +149,11 @@ if [ "$OS" = "macos" ] && [ ! -d "/Applications/Firefox.app" ]; then
     die "/Applications/Firefox.app not found. Firefox must be installed first."
 fi
 
-# Firefox profile locations, in preference order.
+# Firefox profile locations; every one that exists is used.
 MOZ_DIRS=(
   "$HOME/.mozilla/firefox"
   "$HOME/.config/mozilla/firefox"
+  "$HOME/snap/firefox/common/.mozilla/firefox"
   "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
   "$HOME/Library/Application Support/Firefox"
 )
@@ -155,6 +162,7 @@ PROFILES_INI_CANDIDATES=(
   "${MOZ_DIRS[1]}/profiles.ini"
   "${MOZ_DIRS[2]}/profiles.ini"
   "${MOZ_DIRS[3]}/profiles.ini"
+  "${MOZ_DIRS[4]}/profiles.ini"
 )
 
 # -----------------------------------------------------------------------------
@@ -162,12 +170,13 @@ PROFILES_INI_CANDIDATES=(
 # Path is relative to the profiles.ini dir (or absolute when IsRelative=0).
 # -----------------------------------------------------------------------------
 read_profiles() {
-    local ini profiles_dir name="" path="" rel="1"
+    local ini profiles_dir name path rel
     PROFILE_NAME=()
     PROFILE_PATH=()
     for ini in "${PROFILES_INI_CANDIDATES[@]}"; do
         [ -f "$ini" ] || continue
         profiles_dir=$(dirname "$ini")
+        name=""; path=""; rel="1"
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in
                 "[Profile"*)
@@ -185,9 +194,8 @@ read_profiles() {
             esac
         done < "$ini"
         [ -n "$name" ] && [ -n "$path" ] && add_profile "$name" "$path"
-        return 0
     done
-    return 1
+    [ "${#PROFILE_NAME[@]}" -gt 0 ]
 }
 
 add_profile() { PROFILE_NAME+=("$1"); PROFILE_PATH+=("$2"); }
@@ -235,23 +243,33 @@ select_profiles() {
 }
 
 # --- System-wide actions ------------------------------------------------------
+# Text found in YuzuFox's user.js, yuzu.js and policies.json (since August 2026). Our own files
+# go to .yuzuprev, so .yuzubak always holds what the user had before YuzuFox.
+YUZU_MARKER='AUTO-GENERATED from src/user.js|// YuzuFox|DuckDuckGo Lite'
+
 backup_system_file() {
-  local dest="$1"
-  if sudo test -f "$dest" && ! sudo test -f "$dest.yuzubak"; then
-    sudo cp -f "$dest" "$dest.yuzubak"
-    say_note "[~] Existing $(basename "$dest") backed up to $dest.yuzubak"
+  local dest="$1" bak="$1.yuzubak"
+  if sudo test -f "$dest"; then
+    if sudo grep -qsE "$YUZU_MARKER" "$dest"; then bak="$dest.yuzuprev"; fi
+    sudo cp -f "$dest" "$bak"
+    say_note "[~] Existing $(basename "$dest") backed up to $bak"
   fi
 }
 
 restore_system_file() {
   local dest="$1"
-  if sudo test -f "$dest.yuzubak"; then
+  # Older installers could back up YuzuFox's own file; never restore that.
+  if sudo test -f "$dest.yuzubak" && ! sudo grep -qsE "$YUZU_MARKER" "$dest.yuzubak"; then
     sudo mv -f "$dest.yuzubak" "$dest"
     say_note "[~] Restored $dest from backup"
   else
     sudo rm -f "$dest"
+    sudo rm -f "$dest.yuzubak"
   fi
+  sudo rm -f "$dest.yuzuprev"
 }
+
+PREFS_SKIP_NOTE="No distro-packaged Firefox found (Snap, Flatpak or custom location): yuzu.js skipped."
 
 install_system() {
   say "Downloading configuration files..."
@@ -261,9 +279,14 @@ install_system() {
 
   say "Installing system-wide [$OS] (requires sudo)..."
   backup_system_file "$POLICIES_DEST"
-  backup_system_file "$PREFS_DEST"
   sudo mkdir -p "$(dirname "$POLICIES_DEST")"
   sudo cp -f "$SYSTEM_TMP/policies.json" "$POLICIES_DEST"
+  if [ "$PREFS_FOUND" = "0" ]; then
+    say_note "[!] $PREFS_SKIP_NOTE"
+    say_note "policies.json installed. Restart Firefox to apply."
+    return 0
+  fi
+  backup_system_file "$PREFS_DEST"
   sudo mkdir -p "$(dirname "$PREFS_DEST")"
   sudo cp -f "$SYSTEM_TMP/yuzu.js" "$PREFS_DEST"
   say_note "Settings installed. Restart Firefox to apply."
@@ -284,6 +307,11 @@ uninstall_system() {
   say "Restoring or removing files (requires sudo)..."
   restore_system_file "$POLICIES_DEST"
   restore_system_file "$PREFS_DEST"
+  # Older installers wrote the ESR policy here, where Firefox never reads it.
+  local legacy="/etc/firefox-esr/policies/policies.json"
+  if sudo grep -qsE "$YUZU_MARKER" "$legacy"; then
+    restore_system_file "$legacy"
+  fi
   say_note "Done."
 }
 
@@ -298,10 +326,16 @@ install_profiles() {
     p="${PROFILE_PATH[$i]}"
     [ -d "$p" ] || { say_note "[!] Skipped missing profile ${PROFILE_NAME[$i]} ($p)"; continue; }
     if [ -f "$p/user.js" ]; then
-      cp -f "$p/user.js" "$p/user.js.yuzubak"
-      say_note "[~] Existing user.js backed up to user.js.yuzubak"
+      bak="user.js.yuzubak"
+      if grep -qE "$YUZU_MARKER" "$p/user.js"; then bak="user.js.yuzuprev"; fi
+      cp -f "$p/user.js" "$p/$bak"
+      say_note "[~] Existing user.js backed up to $bak"
     fi
     cp -f "$USERJS_TMP/user.js" "$p/user.js"
+    if [ -f "$p/user-overrides.js" ]; then
+      { echo; cat "$p/user-overrides.js"; } >> "$p/user.js"
+      say_note "[+] Appended user-overrides.js"
+    fi
     say_note "[+] Installed ${PROFILE_NAME[$i]} ($p/user.js)"
   done
   say "user.js installed to selected profiles. Restart Firefox to apply."
@@ -339,7 +373,11 @@ if [ "$MODE" != "profiles" ]; then
   if [ "$DRY_RUN" = "1" ]; then
     say "[DRY-RUN] [$OS] Would install:"
     say_note "    - $POLICIES_DEST"
-    say_note "    - $PREFS_DEST"
+    if [ "$PREFS_FOUND" = "1" ]; then
+      say_note "    - $PREFS_DEST"
+    else
+      say_note "[!] $PREFS_SKIP_NOTE"
+    fi
   elif [ "$UNINSTALL" = "1" ]; then
     say "YuzuFox [$OS] — Uninstall system settings"
     uninstall_system

@@ -9,6 +9,7 @@ System-wide (requires Administrator):
 
 Per-profile (Firefox must not be running):
   user.js        -> picked profiles under %APPDATA%\Mozilla\Firefox\Profiles\
+  Your own prefs in <profile>\user-overrides.js are appended to user.js.
 
 .PARAMETER DryRun
 Preview paths and profiles, write nothing.
@@ -49,7 +50,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$RepoUrl      = "https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main"
+# YUZUFOX_REPO_URL lets CI install the files of the commit under test.
+$RepoUrl      = if ($env:YUZUFOX_REPO_URL) { $env:YUZUFOX_REPO_URL } else { "https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main" }
 $PoliciesUrl  = "$RepoUrl/policies.json"
 $PrefsUrl     = "$RepoUrl/yuzu.js"
 $UserJsUrl    = "$RepoUrl/user.js"
@@ -76,6 +78,31 @@ function Find-FirefoxDir {
     return ""
 }
 
+# Text found in YuzuFox's user.js, yuzu.js and policies.json (since August 2026).
+function Test-YuzuFile([string]$Path) {
+    [bool](Select-String -LiteralPath $Path -SimpleMatch -Quiet -Pattern "AUTO-GENERATED from src/user.js", "// YuzuFox", "DuckDuckGo Lite")
+}
+
+# Our own files go to .yuzuprev, so .yuzubak always holds what the user had before YuzuFox.
+function Backup-ExistingFile([string]$Dest) {
+    if (Test-Path -LiteralPath $Dest) {
+        $bak = if (Test-YuzuFile $Dest) { "$Dest.yuzuprev" } else { "$Dest.yuzubak" }
+        Copy-Item -Force -LiteralPath $Dest $bak
+        SayNote "[~] Existing $(Split-Path -Leaf $Dest) backed up to $bak"
+    }
+}
+
+function Restore-SystemFile([string]$Dest) {
+    # Older installers could back up YuzuFox's own file; never restore that.
+    if ((Test-Path "$Dest.yuzubak") -and -not (Test-YuzuFile "$Dest.yuzubak")) {
+        Move-Item -Force "$Dest.yuzubak" $Dest
+        SayNote "[~] Restored $Dest from backup"
+    }
+    else {
+        Remove-Item -Force -ErrorAction SilentlyContinue $Dest, "$Dest.yuzubak"
+    }
+    Remove-Item -Force -ErrorAction SilentlyContinue "$Dest.yuzuprev"
+}
 
 function Check-Elevated {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -128,15 +155,7 @@ if ($Mode -ne "profiles") {
                     if ($Mode -eq "system") { return }
                 }
                 else {
-                    foreach ($dest in @($PoliciesDest, $PrefsDest)) {
-                        if (Test-Path "$dest.yuzubak") {
-                            Move-Item -Force "$dest.yuzubak" $dest
-                            SayNote "[~] Restored $dest from backup"
-                        }
-                        else {
-                            Remove-Item -Force -ErrorAction SilentlyContinue $dest
-                        }
-                    }
+                    foreach ($dest in @($PoliciesDest, $PrefsDest)) { Restore-SystemFile $dest }
                     SayNote "System-wide settings removed."
                 }
             }
@@ -171,12 +190,7 @@ if ($Mode -ne "profiles") {
                     Invoke-WebRequest -Uri $PoliciesUrl -OutFile "$tmp\policies.json" -UseBasicParsing
                     Invoke-WebRequest -Uri $PrefsUrl    -OutFile "$tmp\yuzu.js"     -UseBasicParsing
                     Say "Installing system-wide (requires Administrator)..."
-                    foreach ($dest in @($PoliciesDest, $PrefsDest)) {
-                        if ((Test-Path $dest) -and -not (Test-Path "$dest.yuzubak")) {
-                            Copy-Item -Force $dest "$dest.yuzubak"
-                            SayNote "[~] Existing $(Split-Path -Leaf $dest) backed up to $dest.yuzubak"
-                        }
-                    }
+                    foreach ($dest in @($PoliciesDest, $PrefsDest)) { Backup-ExistingFile $dest }
                     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PoliciesDest) | Out-Null
                     Copy-Item -Force "$tmp\policies.json" $PoliciesDest
                     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PrefsDest) | Out-Null
@@ -309,11 +323,13 @@ if ($Mode -ne "system") {
                         }
                         $dest = Join-Path $p.Path "user.js"
 
-                        if (Test-Path $dest) {
-                            Copy-Item -Force $dest "$dest.yuzubak"
-                            SayNote "[~] Backup: user.js.yuzubak"
-                        }
+                        Backup-ExistingFile $dest
                         Copy-Item -Force "$tmp\user.js" $dest
+                        $overrides = Join-Path $p.Path "user-overrides.js"
+                        if (Test-Path $overrides) {
+                            Add-Content -Path $dest -Encoding UTF8 -Value ("`n" + (Get-Content -Raw -Encoding UTF8 $overrides))
+                            SayNote "[+] Appended user-overrides.js"
+                        }
                         SayNote "[+] Installed $($p.Name) ($dest)"
                     }
                     Say "user.js installed to selected profiles. Restart Firefox to apply."

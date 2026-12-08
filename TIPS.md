@@ -2,13 +2,16 @@
 
 This document explains the technical choices in YuzuFox, how to customize specific behaviors, and how to troubleshoot common issues.
 
+> [!IMPORTANT]
+> Put your own preferences in `user-overrides.js` in your profile folder, then rerun the installer. It appends them to `user.js`. Anything written directly into `user.js` is replaced by the next update. With the AUR package, which does not manage your profile, use the profile's `user.js` instead.
+
 ---
 
 ## DNS and DoH
 
-YuzuFox leaves DNS resolution to the operating system (`network.trr.*` untouched). Your system resolver (`systemd-resolved`, `unbound`, Pi-hole, local DNS daemon) handles lookups.
+YuzuFox leaves DNS resolution to the operating system: `policies.json` sets `network.trr.mode` to `5` by default, without locking it. Your system resolver (`systemd-resolved`, `unbound`, Pi-hole, local DNS daemon) handles lookups.
 
-If you prefer DoH managed directly inside Firefox, add these lines to your profile `user.js` or configure via `about:preferences#privacy`:
+If you prefer DoH managed directly inside Firefox, add these lines to `user-overrides.js` or configure via `about:preferences#privacy`:
 
 ```js
 user_pref("network.trr.mode", 3);                     // 3 = DoH only, no fallback to plaintext
@@ -17,10 +20,10 @@ user_pref("network.trr.resolvers", '[{"name":"Quad9","url":"https://dns.quad9.ne
 ```
 
 Values for `network.trr.mode`:
-- `0`: Default (OS resolver)
+- `0`: Firefox default (Mozilla may enable DoH by region)
 - `2`: DoH first with system fallback
 - `3`: Strict DoH only (no plaintext fallback)
-- `5`: DoH explicitly disabled
+- `5`: DoH explicitly disabled (YuzuFox default)
 
 ---
 
@@ -43,7 +46,7 @@ user_pref("browser.safebrowsing.downloads.remote.enabled", true);
 
 ## Search Engines
 
-DuckDuckGo is configured as the default search engine in `policies.json`. Five engines with quick-search aliases are included:
+DuckDuckGo is configured as the default search engine in `policies.json`. Four engines with quick-search aliases are included:
 
 | Engine | Alias | Description |
 | :--- | :--- | :--- |
@@ -51,7 +54,6 @@ DuckDuckGo is configured as the default search engine in `policies.json`. Five e
 | Startpage | `sp` | Google search results without user tracking |
 | DuckDuckGo Lite | `dl` | Minimal, text-only DuckDuckGo interface |
 | SearXNG | `sx` | Decentralized privacy metasearch |
-| MetaGer | `mg` | Privacy-focused metasearch engine |
 
 Usage in URL bar: type `sp Arch Linux wiki` to search Startpage directly.
 
@@ -80,11 +82,11 @@ Enable your region-specific filters directly in uBlock Origin:
 5. Click **Apply changes** at the top.
 
 > [!IMPORTANT]
-> `policies.json` enforces uBlock Origin's `selectedFilterLists`. uBlock re-applies that exact set at every start, so lists enabled only in the dashboard are reset. To keep a regional list, add its token to `selectedFilterLists` in `policies.json` and reinstall, or remove the `adminSettings` block to let uBlock keep your own selection.
+> `policies.json` enforces uBlock Origin's `selectedFilterLists`. uBlock re-applies that exact set at every start, so lists enabled only in the dashboard are reset. To keep a regional list, add its token to `selectedFilterLists` in the installed `policies.json` and restart Firefox, or remove the `adminSettings` block to let uBlock keep your own selection.
 
 ## AI Features
 
-`policies.json` sets `AIControls.Default = blocked`, which disables Firefox's AI chat, link previews, Smart Window, tab-group suggestions, page translation, PDF alt text, and the AI Controls entry for on-device speech recognition. To keep a local feature such as Firefox Translations, set that feature back to `{"Value": "available", "Locked": false}` under `AIControls` and remove the matching locked pref from `yuzu.js` (for example `browser.translations.enable`), then reinstall.
+`policies.json` sets `AIControls.Default = blocked`, which disables Firefox's AI chat, link previews, Smart Window, tab-group suggestions, page translation, PDF alt text, and the AI Controls entry for on-device speech recognition. To keep a local feature such as Firefox Translations, set that feature back to `{"Value": "available", "Locked": false}` under `AIControls` and remove the matching locked pref from `yuzu.js` (for example `browser.translations.enable`), then restart Firefox. Edit the installed files: rerunning the installer downloads fresh copies and keeps yours as `.yuzuprev`.
 
 ---
 
@@ -107,7 +109,7 @@ YuzuFox hardens form behavior out of the box (`signon.autofillForms = false` pre
 | **[pass](https://www.passwordstore.org/)** | CLI (GPG + Git) | Minimalist Unix philosophy. |
 
 ### How to Disable Built-in Password Prompts
-If you use an external manager, disable Firefox's built-in password saving prompts completely by adding this to your profile `user.js`:
+If you use an external manager, disable Firefox's built-in password saving prompts completely by adding this to `user-overrides.js`:
 ```js
 user_pref("signon.rememberSignons", false);
 ```
@@ -117,7 +119,7 @@ user_pref("signon.rememberSignons", false);
 ## Scrolling & Ergonomics
 
 - **MSD Physics Smoothing**: Employs Mass-Spring-Damper physics simulation (`general.smoothScroll.msdPhysics.enabled = true`) to calculate natural motion curves in real time. This replaces Firefox's rigid step-based scroll easing with fluid inertia.
-- **Mouse Wheel Delta**: YuzuFox keeps `mousewheel.default.delta_multiplier_y` at default `100` to prevent JavaScript behavioral fingerprinting (`WheelEvent.deltaY` anomaly detection). If you are on a Linux desktop with a notched wheel and prefer faster scrolling (~300px per notch), you can add the following to your personal overrides:
+- **Mouse Wheel Delta**: YuzuFox keeps `mousewheel.default.delta_multiplier_y` at default `100` to prevent JavaScript behavioral fingerprinting (`WheelEvent.deltaY` anomaly detection). If you are on a Linux desktop with a notched wheel and prefer faster scrolling (~300px per notch), you can add the following to `user-overrides.js`:
   ```js
   user_pref("mousewheel.default.delta_multiplier_y", 300);
   ```
@@ -168,13 +170,13 @@ To confirm that your GPU is decoding video rather than consuming CPU:
    - NVIDIA / AMD: `nvtop` (observe the `DEC` percentage).
 
 > [!WARNING]
-> `media.hardware-video-decoding.force-enabled = true` forces hardware decoding even when Firefox would disable it. On older GPUs or broken drivers this can cause crashes, artifacts, or playback failures. If that happens, set the pref to `false` in your profile `user.js`.
+> `media.hardware-video-decoding.force-enabled = true` forces hardware decoding even when Firefox would disable it. On older GPUs or broken drivers this can cause crashes, artifacts, or playback failures. If that happens, set the pref to `false` in `user-overrides.js`.
 
 > [!TIP]
 > **Older iGPUs (H.264 fallback)**: If your CPU spikes to 100% on YouTube because an older GPU lacks native VP9/AV1 hardware decoding, install the [enhanced-h264ify](https://addons.mozilla.org/firefox/addon/enhanced-h264ify/) extension to force YouTube to serve lightweight H.264 streams that your GPU handles natively.
 
 ### Low-RAM Profile Override (Systems with ≤ 4–6 GB RAM)
-If your system has limited physical memory, add these lines to your profile `user.js`:
+If your system has limited physical memory, add these lines to `user-overrides.js`:
 
 ```js
 user_pref("browser.cache.memory.capacity", 524288);          // 512 MB cache
@@ -253,7 +255,7 @@ mv ~/.mozilla/firefox/<profile>/user.js.yuzubak ~/.mozilla/firefox/<profile>/use
 bash install.sh --uninstall --all
 
 # Windows
-.\install.ps1 -Uninstall -All
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -All
 ```
 
 ---
