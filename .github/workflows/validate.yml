@@ -30,6 +30,10 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
+env:
+  # Make the installers fetch the commit under test instead of main.
+  YUZUFOX_REPO_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+
 jobs:
   validate-firefox:
     runs-on: ubuntu-latest
@@ -130,6 +134,9 @@ jobs:
             [ -f "$FAKE_ROOT${args[2]}" ]
             exit $?
           fi
+          if [ "${args[0]}" = "grep" ]; then
+            exec grep "${args[1]}" "${args[2]}" "$FAKE_ROOT${args[3]}"
+          fi
           if [ "${args[0]}" = "cp" ] && [ "${args[1]}" = "-f" ]; then
             mkdir -p "$(dirname "$FAKE_ROOT${args[3]}")"
             src="${args[2]}"
@@ -165,12 +172,21 @@ jobs:
           done
           [ -f "$HOME/.mozilla/firefox/Profiles/default/user.js.yuzubak" ] || { echo "existing user.js was not backed up"; exit 1; }
           echo "user.js installed and backed up in all fake profiles."
+      - name: Update keeps the original backup and applies user-overrides.js
+        run: |
+          P="$HOME/.mozilla/firefox/Profiles/default"
+          echo 'user_pref("yuzufox.test", true);' > "$P/user-overrides.js"
+          ./install.sh --all
+          grep -qx "existing default user.js" "$P/user.js.yuzubak" || { echo "original backup was overwritten"; exit 1; }
+          grep -q "yuzufox.test" "$P/user.js" || { echo "user-overrides.js was not applied"; exit 1; }
+          cmp user.js "$HOME/.mozilla/firefox/Profiles/test/user.js"
       - name: Uninstall user.js with install.sh --uninstall --all
         run: |
           ./install.sh --uninstall --all
           for p in default test; do
             [ -f "$HOME/.mozilla/firefox/Profiles/$p/user.js" ] && { echo "user.js still present in $p"; exit 1; }
           done
+          grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "original policies.json was not restored"; exit 1; }
           echo "user.js removed from all fake profiles."
 
   validate-build-sync:
@@ -188,7 +204,7 @@ jobs:
         shell: pwsh
         run: |
           $ps1Files = @('install.ps1')
-          $all = foreach ($f in $ps1Files) { Invoke-ScriptAnalyzer -Path $f -Severity Warning }
+          $all = foreach ($f in $ps1Files) { Invoke-ScriptAnalyzer -Path $f -Severity Error,Warning }
           $errors = $all | Where-Object { $_.Severity -eq 'Error' }
           $warnings = $all | Where-Object { $_.Severity -eq 'Warning' }
           if ($warnings) {
@@ -242,6 +258,14 @@ jobs:
           $bak = "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js.yuzubak"
           if (-not (Test-Path $bak)) { throw "existing user.js was not backed up" }
           Write-Host "user.js installed and backup created."
+      - name: Update keeps the original backup and applies user-overrides.js
+        shell: pwsh
+        run: |
+          $p = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
+          'user_pref("yuzufox.test", true);' | Set-Content -Path "$p\user-overrides.js" -Encoding ASCII
+          .\install.ps1 -ProfilesOnly -All
+          if ((Get-Content "$p\user.js.yuzubak") -ne "existing default user.js") { throw "original backup was overwritten" }
+          if (-not (Select-String -Path "$p\user.js" -SimpleMatch "yuzufox.test" -Quiet)) { throw "user-overrides.js was not applied" }
       - name: Uninstall user.js with install.ps1 -ProfilesOnly -Uninstall -All
         shell: pwsh
         run: |

@@ -48,18 +48,6 @@ SOURCES = {
 }
 
 MAX_BYTES = 8 * 1024 * 1024
-NIGHTLY_GUARDS = ("NIGHTLY_BUILD", "EARLY_BETA_OR_EARLIER")
-
-SPL_TYPE = {
-    "bool": "bool", "AtomicBool": "bool", "RelaxedAtomicBool": "bool",
-    "int32_t": "int", "uint32_t": "int", "int64_t": "int", "uint64_t": "int",
-    "AtomicInt32": "int", "AtomicUint32": "int", "AtomicInt64": "int", "AtomicUint64": "int",
-    "RelaxedAtomicInt32": "int", "RelaxedAtomicUint32": "int", "RelaxedAtomicUint64": "int",
-    "float": "float", "AtomicFloat": "float", "RelaxedAtomicFloat": "float",
-    "String": "string", "nsCString": "string", "nsString": "string",
-    "DataMutexString": "string", "StringEnum": "string",
-}
-
 ERRORS = []
 WARNINGS = []
 
@@ -116,75 +104,12 @@ def fetch_sources(version):
     raise RuntimeError("cannot fetch Firefox %s sources (%s)" % (version, last_error))
 
 
-def parse_js_prefs(text):
-    """pref("name", value) from an all.js/firefox.js style default-pref file."""
-    out = {}
-    guard = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if re.match(r"^#\s*(if|ifdef|ifndef)\b", line):
-            guard.append(line)
-            continue
-        if re.match(r"^#\s*endif\b", line):
-            if guard:
-                guard.pop()
-            continue
-        if line.startswith("#else"):
-            continue
-        m = re.match(r'^pref\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(?:locked|sticky)'
-                     r'(?:\s*,\s*(?:locked|sticky))?)?\s*\)\s*;', line)
-        if m:
-            nightly = any(g for g in guard if any(n in g for n in NIGHTLY_GUARDS))
-            out.setdefault(m.group(1), {"guard": bool([g for g in guard if not any(n in g for n in NIGHTLY_GUARDS)]),
-                                        "nightly": bool(nightly)})
-    return out
-
-
-def parse_static_preflist(text):
-    """- name: x  (type/value) entries, release branch only."""
-    out = {}
-    cur = None
-    guard = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if re.match(r"^#\s*(if|ifdef|ifndef)\b", line):
-            guard.append(line)
-            continue
-        if re.match(r"^#\s*endif\b", line):
-            if guard:
-                guard.pop()
-            continue
-        if line.startswith("#else"):
-            guard.append("#else")
-            continue
-        m = re.match(r"^-\s*name:\s*([A-Za-z0-9_.\-]+)\s*$", line)
-        if m:
-            cur = m.group(1)
-            out.setdefault(m.group(1), {"guard": False, "nightly": False})
-            continue
-        if cur is None:
-            continue
-        if re.match(r"^type:\s*[A-Za-z0-9_]+", line):
-            if "type" not in out[cur]:
-                out[cur]["type"] = SPL_TYPE.get(line.split(":", 1)[1].strip(), line.split(":", 1)[1].strip())
-            continue
-        if re.match(r"^value:", line) and "value" not in out[cur]:
-            nightly = any(any(n in g for n in NIGHTLY_GUARDS) for g in guard)
-            real_guard = [g for g in guard if not any(n in g for n in NIGHTLY_GUARDS) and g != "#else"]
-            if not nightly:
-                out[cur]["value"] = True
-                out[cur]["guard"] = bool(real_guard)
-    return out
-
-
 def pref_universe(sources):
-    universe = {}
-    for name, key in (("all.js", "all.js"), ("firefox.js", "firefox.js")):
-        for pref, meta in parse_js_prefs(sources[key]).items():
-            universe.setdefault(pref, meta)
-    for pref, meta in parse_static_preflist(sources["StaticPrefList.yaml"]).items():
-        universe.setdefault(pref, meta)
-    return universe
+    """Names of every pref declared in the release's default-pref sources."""
+    js = sources["all.js"] + "\n" + sources["firefox.js"]
+    return (set(re.findall(r'^[ \t]*pref\(\s*"([^"]+)"\s*,', js, re.M))
+            | set(re.findall(r"^[ \t]*-[ \t]*name:[ \t]*([\w.\-]+)[ \t]*$",
+                             sources["StaticPrefList.yaml"], re.M)))
 
 
 def repo_prefs():
@@ -232,6 +157,16 @@ def check_prefs(target, previous, allowlist):
     return len(entries)
 
 
+JSON_TYPES = {"boolean": bool, "string": str, "object": dict, "array": list, "number": (int, float), "integer": int}
+
+
+def has_type(instance, name):
+    # bool is a subclass of int in Python, but not a JSON number.
+    if isinstance(instance, bool):
+        return name == "boolean"
+    return name not in JSON_TYPES or isinstance(instance, JSON_TYPES[name])
+
+
 class SchemaValidator:
     """Minimal JSON Schema (draft-07 subset) validator for policies.json."""
 
@@ -250,6 +185,11 @@ class SchemaValidator:
     def check(self, instance, schema, path, out):
         schema = self.deref(schema)
         if not isinstance(schema, dict):
+            return
+        types = schema.get("type", [])
+        types = [types] if isinstance(types, str) else types
+        if types and not any(has_type(instance, name) for name in types):
+            out.append("%s: %r is not of type %s" % (path, instance, "/".join(types)))
             return
         if "const" in schema and instance != schema["const"]:
             out.append("%s: %r != const %r" % (path, instance, schema["const"]))
