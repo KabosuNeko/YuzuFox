@@ -3,9 +3,6 @@
 // -----------------------------------------------------------------------------
 
 
-// [SOURCE: Arkenfox] [NOTE: restore open URLs only, no form or auth session data]
-user_pref("browser.sessionstore.privacy_level", 2);
-
 // [SOURCE: Betterfox] [NOTE: write session state every 60 seconds]
 user_pref("browser.sessionstore.interval", 60000);
 

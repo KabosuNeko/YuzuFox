@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-10T05:42:50.550929+00:00",
+  "generated_at": "2026-12-08T09:26:49.029419+00:00",
   "prefs": [
     {
       "files": [
@@ -162,15 +162,6 @@
       "pref": "browser.sessionstore.interval",
       "source": "Betterfox",
       "value": 60000
-    },
-    {
-      "files": [
-        "src/user.js/40-telemetry-connections.js"
-      ],
-      "note": "restore open URLs only, no form or auth session data",
-      "pref": "browser.sessionstore.privacy_level",
-      "source": "Arkenfox",
-      "value": 2
     },
     {
       "files": [
@@ -417,15 +408,6 @@
     },
     {
       "files": [
-        "src/user.js/50-ui-qol.js"
-      ],
-      "note": "disable fullscreen warning delay",
-      "pref": "full-screen-api.warning.timeout",
-      "source": "Betterfox",
-      "value": 0
-    },
-    {
-      "files": [
         "src/user.js/60-os-specific.js"
       ],
       "note": "enable middle-click autoscroll (matches Windows behavior)",
@@ -552,15 +534,6 @@
     },
     {
       "files": [
-        "src/user.js/60-os-specific.js"
-      ],
-      "note": "use natural ClearType font rendering on Windows",
-      "pref": "gfx.font_rendering.cleartype_params.rendering_mode",
-      "source": "Betterfox",
-      "value": 5
-    },
-    {
-      "files": [
         "src/user.js/10-network.js"
       ],
       "note": "enforce proxy routing for WebRTC ICE when behind proxy",
@@ -597,24 +570,6 @@
     },
     {
       "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "opt-in cookie partitioning",
-      "pref": "network.cookie.cookieBehavior.optInPartitioning",
-      "source": "Arkenfox",
-      "value": true
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": null,
-      "pref": "network.cookie.cookieBehavior.optInPartitioning.pbmode",
-      "source": "YuzuFox",
-      "value": true
-    },
-    {
-      "files": [
         "src/user.js/10-network.js"
       ],
       "note": "disable DNS prefetching",
@@ -639,15 +594,6 @@
       "pref": "network.file.disable_unc_paths",
       "source": "Arkenfox",
       "value": true
-    },
-    {
-      "files": [
-        "src/user.js/10-network.js"
-      ],
-      "note": "disable HTTP/3 0-RTT",
-      "pref": "network.http.http3.enable_0rtt",
-      "source": "Betterfox",
-      "value": false
     },
     {
       "files": [

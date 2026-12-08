@@ -40,9 +40,6 @@ user_pref("browser.search.separatePrivateDefault.featureGate", true);
 // [SOURCE: Arkenfox + Betterfox] [NOTE: use a separate default search engine in private windows (renamed in FF157, now off by default)]
 user_pref("browser.search.separatePrivateDefault.enabled", true);
 
-// [SOURCE: Betterfox] [NOTE: disable fullscreen warning delay]
-user_pref("full-screen-api.warning.timeout", 0);
-
 // [SOURCE: Betterfox] [NOTE: open PDF attachments inline]
 user_pref("browser.download.open_pdf_attachments_inline", true);
 

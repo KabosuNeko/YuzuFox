@@ -31,9 +31,6 @@ user_pref("toolkit.winRegisterApplicationRestart", false);
 // [SOURCE: Betterfox] [NOTE: keep private windows grouped in taskbar]
 user_pref("browser.privateWindowSeparation.enabled", false);
 
-// [SOURCE: Betterfox] [NOTE: use natural ClearType font rendering on Windows]
-user_pref("gfx.font_rendering.cleartype_params.rendering_mode", 5);
-
 // macOS: disable CoreLocation
 // [SOURCE: Arkenfox] [NOTE: disable macOS CoreLocation geolocation]
 user_pref("geo.provider.use_corelocation", false);

@@ -23,10 +23,6 @@ user_pref("security.csp.reporting.enabled", false);
 // [SOURCE: Arkenfox + Betterfox] [NOTE: trim cross-origin referrers to scheme+host+port]
 user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
 
-// [SOURCE: Arkenfox] [NOTE: opt-in cookie partitioning]
-user_pref("network.cookie.cookieBehavior.optInPartitioning", true);
-user_pref("network.cookie.cookieBehavior.optInPartitioning.pbmode", true);
-
 // [SOURCE: Betterfox] [NOTE: strip tracking query parameters via dynamic lists]
 user_pref("privacy.query_stripping.enabled", true);
 user_pref("privacy.query_stripping.enabled.pbmode", true);

@@ -13,9 +13,6 @@
 // NETWORK
 // -----------------------------------------------------------------------------
 
-// disable HTTP/3 0-RTT
-user_pref("network.http.http3.enable_0rtt", false);
-
 // disable DNS prefetching
 user_pref("network.dns.disablePrefetch", true);
 
@@ -63,10 +60,6 @@ user_pref("security.csp.reporting.enabled", false);
 
 // trim cross-origin referrers to scheme+host+port
 user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
-
-// opt-in cookie partitioning
-user_pref("network.cookie.cookieBehavior.optInPartitioning", true);
-user_pref("network.cookie.cookieBehavior.optInPartitioning.pbmode", true);
 
 // strip tracking query parameters via dynamic lists
 user_pref("privacy.query_stripping.enabled", true);
@@ -142,9 +135,6 @@ user_pref("browser.download.always_ask_before_handling_new_types", true);
 // -----------------------------------------------------------------------------
 
 
-// restore open URLs only, no form or auth session data
-user_pref("browser.sessionstore.privacy_level", 2);
-
 // write session state every 60 seconds
 user_pref("browser.sessionstore.interval", 60000);
 
@@ -197,9 +187,6 @@ user_pref("browser.search.separatePrivateDefault.featureGate", true);
 
 // use a separate default search engine in private windows (renamed in FF157, now off by default)
 user_pref("browser.search.separatePrivateDefault.enabled", true);
-
-// disable fullscreen warning delay
-user_pref("full-screen-api.warning.timeout", 0);
 
 // open PDF attachments inline
 user_pref("browser.download.open_pdf_attachments_inline", true);
@@ -278,9 +265,6 @@ user_pref("toolkit.winRegisterApplicationRestart", false);
 
 // keep private windows grouped in taskbar
 user_pref("browser.privateWindowSeparation.enabled", false);
-
-// use natural ClearType font rendering on Windows
-user_pref("gfx.font_rendering.cleartype_params.rendering_mode", 5);
 
 // macOS: disable CoreLocation
 // disable macOS CoreLocation geolocation

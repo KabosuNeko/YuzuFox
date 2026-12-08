@@ -2,9 +2,6 @@
 // NETWORK
 // -----------------------------------------------------------------------------
 
-// [SOURCE: Betterfox] [NOTE: disable HTTP/3 0-RTT]
-user_pref("network.http.http3.enable_0rtt", false);
-
 // [SOURCE: Arkenfox + Betterfox] [NOTE: disable DNS prefetching]
 user_pref("network.dns.disablePrefetch", true);
 
