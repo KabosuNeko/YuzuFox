@@ -3,7 +3,6 @@
   "prefs": {
     "browser.contentblocking.category": "written and applied by the ContentBlockingPrefs category machinery, not a default pref",
     "browser.newtabpage.activity-stream.feeds.section.topstories": "Activity Stream pref read from the newtab modules with a built-in fallback",
-    "browser.newtabpage.activity-stream.feeds.system.topsites": "Activity Stream system-gate pref read from the newtab modules",
     "browser.newtabpage.activity-stream.feeds.system.topstories": "Activity Stream system-gate pref read from the newtab modules",
     "browser.newtabpage.activity-stream.feeds.topsites": "Activity Stream feed pref read from the newtab modules",
     "browser.newtabpage.activity-stream.showSponsored": "Activity Stream pref read from the newtab modules",
