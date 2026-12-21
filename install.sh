@@ -331,6 +331,8 @@ install_profiles() {
       cp -f "$p/user.js" "$p/$bak"
       say_note "[~] Existing user.js backed up to $bak"
     fi
+    # cp would write through a symlink, into the dotfiles it points at
+    rm -f "$p/user.js"
     cp -f "$USERJS_TMP/user.js" "$p/user.js"
     if [ -f "$p/user-overrides.js" ]; then
       { echo; cat "$p/user-overrides.js"; } >> "$p/user.js"

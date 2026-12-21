@@ -180,6 +180,15 @@ jobs:
           grep -qx "existing default user.js" "$P/user.js.yuzubak" || { echo "original backup was overwritten"; exit 1; }
           grep -q "yuzufox.test" "$P/user.js" || { echo "user-overrides.js was not applied"; exit 1; }
           cmp user.js "$HOME/.mozilla/firefox/Profiles/test/user.js"
+      - name: A symlinked user.js is replaced, not written through
+        run: |
+          P="$HOME/.mozilla/firefox/Profiles/test"
+          echo "dotfiles user.js" > "$RUNNER_TEMP/dotfiles-user.js"
+          ln -sfn "$RUNNER_TEMP/dotfiles-user.js" "$P/user.js"
+          ./install.sh --all
+          grep -qx "dotfiles user.js" "$RUNNER_TEMP/dotfiles-user.js" || { echo "wrote through the symlink"; exit 1; }
+          [ ! -L "$P/user.js" ] || { echo "user.js is still a symlink"; exit 1; }
+          cmp user.js "$P/user.js"
       - name: Uninstall user.js with install.sh --uninstall --all
         run: |
           ./install.sh --uninstall --all
