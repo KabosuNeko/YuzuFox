@@ -168,7 +168,7 @@ user_pref("browser.urlbar.showSearchTerms.enabled", false);
 
 // disable urlbar suggestions, quicksuggest, and trending
 user_pref("browser.urlbar.suggest.addons", false);
-user_pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
+user_pref("browser.urlbar.suggest.quicksuggest.all", false);
 user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 user_pref("browser.urlbar.suggest.trending", false);
 user_pref("browser.urlbar.trending.featureGate", false);
@@ -192,8 +192,8 @@ user_pref("browser.search.separatePrivateDefault.enabled", true);
 user_pref("browser.download.open_pdf_attachments_inline", true);
 
 // open bookmarks in background tab without stealing focus
-user_pref("browser.tabs.loadBookmarksInTabs", true);
-user_pref("browser.tabs.loadBookmarksInBackground", true);
+user_pref("browser.tabs.loadUILinkInTab", true);
+user_pref("browser.tabs.loadUILinkInBackground", true);
 
 // keep bookmarks menu open on middle-click
 user_pref("browser.bookmarks.openInTabClosesMenu", false);
