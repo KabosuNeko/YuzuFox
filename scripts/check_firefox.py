@@ -6,7 +6,8 @@ What it verifies, using the Firefox release sources (no browser build needed):
   1. prefs   - every pref in user.js / yuzu.js either exists in the target
                release's default-pref sources or is listed in
                scripts/firefox_pref_allowlist.json (prefs whose default lives in
-               C++/JS modules and therefore is not in those files).
+               C++/JS modules and therefore is not in those files). Every line must
+               also parse, and the value must have the type Firefox declares.
   2. renames - prefs that existed in the previous release but are gone from the
                target one (this is how Firefox 157 renamed
                browser.search.separatePrivateDefault.ui.enabled).
@@ -112,16 +113,58 @@ def pref_universe(sources):
                              sources["StaticPrefList.yaml"], re.M)))
 
 
-def repo_prefs():
-    """[(pref, layer)] for user.js and yuzu.js."""
+def value_type(raw):
+    """Pref type of a JS literal: bool, int, string, or None when it is not one."""
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return None
+    return {bool: "bool", int: "int", str: "string"}.get(type(value))
+
+
+def pref_types(sources):
+    """{pref: type} for the defaults whose type can be read from the sources."""
+    types = {}
+    for name, raw in re.findall(r'^[ \t]*pref\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(?:locked|sticky)\s*)*\);',
+                                sources["all.js"] + "\n" + sources["firefox.js"], re.M):
+        if value_type(raw):
+            types[name] = value_type(raw)
+    for name, declared in re.findall(r"^-[ \t]*name:[ \t]*([\w.\-]+)[ \t]*\n(?:[ \t]*#.*\n)*[ \t]+type:[ \t]*(\S+)",
+                                     sources["StaticPrefList.yaml"], re.M):
+        lowered = declared.lower()
+        # Firefox stores float prefs as strings.
+        for word, kind in (("bool", "bool"), ("int", "int"), ("float", "string"), ("string", "string")):
+            if word in lowered:
+                types[name] = kind
+                break
+    return types
+
+
+def parse_prefs(text, function, layer):
+    """[(pref, layer, type)]; reports lines Firefox would reject and repeated prefs."""
     found = []
-    for filename, pattern in (("user.js", r'^\s*user_pref\(\s*"([^"]+)"'),
-                              ("yuzu.js", r'^\s*pref\(\s*"([^"]+)"')):
-        for line in (REPO / filename).read_text(encoding="utf-8").splitlines():
-            m = re.match(pattern + r"\s*,", line)
-            if m:
-                found.append((m.group(1), filename))
+    seen = set()
+    pattern = re.compile(r'%s\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(?:locked|sticky)\s*)*\)\s*;' % function)
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("//"):
+            continue
+        m = pattern.fullmatch(line)
+        kind = m and value_type(m.group(2))
+        if not kind:
+            err("%s:%d: cannot parse %s" % (layer, number, line))
+            continue
+        if m.group(1) in seen:
+            err("%s:%d: %s is set twice" % (layer, number, m.group(1)))
+        seen.add(m.group(1))
+        found.append((m.group(1), layer, kind))
     return found
+
+
+def repo_prefs():
+    """[(pref, layer, type)] for user.js and yuzu.js."""
+    return [entry for filename, function in (("user.js", "user_pref"), ("yuzu.js", "pref"))
+            for entry in parse_prefs((REPO / filename).read_text(encoding="utf-8"), function, filename)]
 
 
 def load_allowlist():
@@ -133,17 +176,20 @@ def load_allowlist():
 
 def check_allowlist_usage(entries, allowlist):
     """Every allowlist entry must still be used by the repo, or it is stale."""
-    used = {pref for pref, _layer in entries}
+    used = {pref for pref, _layer, _kind in entries}
     for pref in sorted(set(allowlist) - used):
         err("scripts/firefox_pref_allowlist.json: %s is not used by user.js/yuzu.js - "
             "remove the stale allowlist entry" % pref)
 
 
-def check_prefs(target, previous, allowlist):
+def check_prefs(entries, target, previous, allowlist):
     target_universe = pref_universe(target)
     previous_universe = pref_universe(previous)
-    entries = repo_prefs()
-    for pref, layer in sorted(entries):
+    types = pref_types(target)
+    for pref, layer, kind in sorted(entries):
+        if types.get(pref, kind) != kind:
+            err("%s: %s is set to a %s, but Firefox %s declares it as %s"
+                % (layer, pref, kind, target["version"], types[pref]))
         if pref in target_universe:
             continue
         if pref in allowlist:
@@ -337,7 +383,8 @@ def main():
 
     history = json.loads(fetch(PRODUCT_DETAILS))
     releases = sorted(history, key=lambda v: tuple(int(p) for p in v.split(".")))
-    version = args.version or releases[-1]
+    latest = json.loads(fetch(PRODUCT_VERSIONS))["LATEST_FIREFOX_VERSION"]
+    version = args.version or latest
     previous = args.previous
     if previous is None:
         majors = [v for v in releases if v.endswith(".0")]
@@ -350,12 +397,12 @@ def main():
     target["version"] = version
 
     allowlist = load_allowlist()
-    count = check_prefs(target, dict(previous_sources, version=previous), allowlist)
-    check_allowlist_usage(repo_prefs(), allowlist)
+    entries = repo_prefs()
+    count = check_prefs(entries, target, dict(previous_sources, version=previous), allowlist)
+    check_allowlist_usage(entries, allowlist)
     policies = check_policies(target)
     check_search_engines(target)
 
-    latest = json.loads(fetch(PRODUCT_VERSIONS))["LATEST_FIREFOX_VERSION"]
     if args.require_current_version:
         check_version_drift(latest)
     elif latest != version:
