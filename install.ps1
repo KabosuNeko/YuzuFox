@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Install or uninstall YuzuFox on Windows — system-wide settings + per-profile user.js.
+Install or uninstall YuzuFox on Windows - system-wide settings + per-profile user.js.
 
 .DESCRIPTION
 System-wide (requires Administrator):
@@ -24,7 +24,7 @@ System-wide yuzu.js + policies.json only (skip per-profile user.js).
 Per-profile user.js only (no Administrator needed).
 
 .PARAMETER All
-Install user.js into every profile without asking (non-interactive).
+Use every profile without asking, and skip the uninstall confirmation (non-interactive).
 
 .EXAMPLE
 irm https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main/install.ps1 -OutFile install.ps1
@@ -93,6 +93,10 @@ function Backup-ExistingFile([string]$Dest) {
 }
 
 function Restore-SystemFile([string]$Dest) {
+    if ((Test-Path -LiteralPath $Dest) -and -not (Test-YuzuFile $Dest)) {
+        SayNote "[!] Kept ${Dest}: it is not a YuzuFox file"
+        return
+    }
     # Older installers could back up YuzuFox's own file; never restore that.
     if ((Test-Path "$Dest.yuzubak") -and -not (Test-YuzuFile "$Dest.yuzubak")) {
         Move-Item -Force "$Dest.yuzubak" $Dest
@@ -113,15 +117,17 @@ function Check-Elevated {
 # ==========================================================================
 #   SYSTEM-WIDE
 # ==========================================================================
+$DryAction = if ($Uninstall) { "restore or remove" } else { "install" }
+
 if ($Mode -ne "profiles") {
-    # Dry-run never needs elevation — just preview paths
+    # Dry-run never needs elevation - just preview paths
     if ($DryRun) {
         $FirefoxDir = Find-FirefoxDir
         if (-not $FirefoxDir) { $FirefoxDir = "${env:ProgramFiles}\Mozilla Firefox" }
         $PoliciesDest = Join-Path $FirefoxDir "distribution\policies.json"
         $PrefsDest    = Join-Path $FirefoxDir "browser\defaults\preferences\yuzu.js"
-        Say "YuzuFox [Windows]  —  Firefox: $FirefoxDir"
-        Say "[DRY-RUN] Would install:"
+        Say "YuzuFox [Windows]  -  Firefox: $FirefoxDir"
+        Say "[DRY-RUN] Would ${DryAction}:"
         SayNote "$PoliciesDest"
         SayNote "$PrefsDest"
     }
@@ -131,28 +137,28 @@ if ($Mode -ne "profiles") {
             if ($Mode -eq "system") {
                 Write-Host "!!! Error: Administrator rights required for system-wide." -ForegroundColor Red
                 Write-Host "    Use -ProfilesOnly for per-profile only, or re-run elevated." -ForegroundColor Red
-                return
+                exit 1
             }
-            Write-Host "!! Warning: Not elevated — skipping system-wide uninstall (policies.json + yuzu.js)." -ForegroundColor Yellow
+            Write-Host "!! Warning: Not elevated - skipping system-wide uninstall (policies.json + yuzu.js)." -ForegroundColor Yellow
         }
         else {
             $FirefoxDir = Find-FirefoxDir
             if (-not $FirefoxDir) {
                 Write-Host "!!! Error: Firefox not found (default location). Install it first." -ForegroundColor Red
-                if ($Mode -eq "system") { return }
+                if ($Mode -eq "system") { exit 1 }
                 Write-Host "    Skipping system-wide; continuing to per-profile..." -ForegroundColor Yellow
             }
             else {
                 $PoliciesDest = Join-Path $FirefoxDir "distribution\policies.json"
                 $PrefsDest    = Join-Path $FirefoxDir "browser\defaults\preferences\yuzu.js"
-                Say "YuzuFox [Windows]  —  Firefox: $FirefoxDir"
-                Say "Uninstall system settings — this will remove:"
+                Say "YuzuFox [Windows]  -  Firefox: $FirefoxDir"
+                Say "Uninstall system settings - this will remove:"
                 SayNote "$PoliciesDest"
                 SayNote "$PrefsDest"
-                $c = Read-Host "    Continue? [y/N]"
+                $c = if ($All) { "y" } else { Read-Host "    Continue? [y/N]" }
                 if ($c -notmatch '^[yY]') {
                     Say "Aborted."
-                    if ($Mode -eq "system") { return }
+                    if ($Mode -eq "system") { exit 1 }
                 }
                 else {
                     foreach ($dest in @($PoliciesDest, $PrefsDest)) { Restore-SystemFile $dest }
@@ -167,22 +173,22 @@ if ($Mode -ne "profiles") {
             if ($Mode -eq "system") {
                 Write-Host "!!! Error: Administrator rights required for system-wide." -ForegroundColor Red
                 Write-Host "    Use -ProfilesOnly for per-profile only, or re-run elevated." -ForegroundColor Red
-                return
+                exit 1
             }
-            Write-Host "!! Warning: Not elevated — skipping system-wide settings (policies.json + yuzu.js)." -ForegroundColor Yellow
+            Write-Host "!! Warning: Not elevated - skipping system-wide settings (policies.json + yuzu.js)." -ForegroundColor Yellow
             Write-Host "    Install user.js per-profile only; re-run elevated for the full install." -ForegroundColor Yellow
         }
         else {
             $FirefoxDir = Find-FirefoxDir
             if (-not $FirefoxDir) {
                 Write-Host "!!! Error: Firefox not found (default location). Install it first." -ForegroundColor Red
-                if ($Mode -eq "system") { return }
+                if ($Mode -eq "system") { exit 1 }
                 Write-Host "    Skipping system-wide; continuing to per-profile..." -ForegroundColor Yellow
             }
             else {
                 $PoliciesDest = Join-Path $FirefoxDir "distribution\policies.json"
                 $PrefsDest    = Join-Path $FirefoxDir "browser\defaults\preferences\yuzu.js"
-                Say "YuzuFox [Windows]  —  Firefox: $FirefoxDir"
+                Say "YuzuFox [Windows]  -  Firefox: $FirefoxDir"
                 $tmp = Join-Path $env:TEMP "yuzufox-sys"
                 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
                 try {
@@ -207,10 +213,10 @@ if ($Mode -ne "profiles") {
 #   PER-PROFILE  user.js
 # ==========================================================================
 if ($Mode -ne "system") {
-    # Firefox reads user.js only at startup — writing is safe while it runs.
+    # Firefox reads user.js only at startup - writing is safe while it runs.
     if (-not $DryRun -and -not $Uninstall) {
         if (Get-Process firefox -ErrorAction SilentlyContinue) {
-            Write-Host "!! Warning: Firefox is running — user.js takes effect after restart." -ForegroundColor Yellow
+            Write-Host "!! Warning: Firefox is running - user.js takes effect after restart." -ForegroundColor Yellow
         }
     }
 
@@ -218,9 +224,9 @@ if ($Mode -ne "system") {
     if (-not (Test-Path $profilesIni)) {
         if ($Mode -eq "profiles") {
             Write-Host "!!! Error: No profiles.ini at $profilesIni" -ForegroundColor Red
-            return
+            exit 1
         }
-        SayNote "[!] No Firefox profiles found — skipping per-profile user.js (system-wide was applied)."
+        SayNote "[!] No Firefox profiles found - skipping per-profile user.js (system-wide was applied)."
     }
     else {
         $profilesDir = Split-Path -Parent $profilesIni
@@ -248,18 +254,18 @@ if ($Mode -ne "system") {
         if ($Profiles.Count -eq 0) {
             if ($Mode -eq "profiles") {
                 Write-Host "!!! Error: No profiles found in $profilesIni" -ForegroundColor Red
-                return
+                exit 1
             }
-            SayNote "[!] No Firefox profiles found — skipping per-profile user.js (system-wide was applied)."
+            SayNote "[!] No Firefox profiles found - skipping per-profile user.js (system-wide was applied)."
         }
         else {
             # --- Selection ---------------------------------------------------
             $Selected = @()
             if ($DryRun) {
-                Say "[DRY-RUN] Would install user.js to:"
+                Say "[DRY-RUN] Would $DryAction user.js in:"
                 for ($i = 0; $i -lt $Profiles.Count; $i++) {
                     $p = $Profiles[$i]
-                    $ex = if (Test-Path (Join-Path $p.Path "user.js")) { " [backup -> user.js.yuzubak]" } else { "" }
+                    $ex = if (-not $Uninstall -and (Test-Path (Join-Path $p.Path "user.js"))) { " [backup -> user.js.yuzubak]" } else { "" }
                     SayNote "[$($i+1)] $($p.Name)  ($($p.Path))$ex"
                 }
                 Say "Done."; exit 0
@@ -279,7 +285,7 @@ if ($Mode -ne "system") {
                 }
                 ""
                 $sel = Read-Host "    Select profile numbers (space separated, or 'all')"
-                if (-not $sel) { Say "No selection — skipping."; return }
+                if (-not $sel) { Write-Host "!!! Error: No selection given." -ForegroundColor Red; exit 1 }
                 if ($sel -eq "all") {
                     for ($i = 0; $i -lt $Profiles.Count; $i++) { $Selected += $i }
                 }
@@ -288,7 +294,7 @@ if ($Mode -ne "system") {
                         if ($n -match '^\d+$' -and [int]$n -ge 1 -and [int]$n -le $Profiles.Count) {
                             $Selected += ([int]$n - 1)
                         }
-                        else { Write-Host "!!! Error: Invalid: $n" -ForegroundColor Red; return }
+                        else { Write-Host "!!! Error: Invalid: $n" -ForegroundColor Red; exit 1 }
                     }
                 }
             }
@@ -297,7 +303,8 @@ if ($Mode -ne "system") {
             if ($Uninstall) {
                 foreach ($i in $Selected) {
                     $f = Join-Path $Profiles[$i].Path "user.js"
-                    if (Test-Path $f) { Remove-Item -Force $f; SayNote "[+] Removed $f" }
+                    if ((Test-Path $f) -and -not (Test-YuzuFile $f)) { SayNote "[!] Kept ${f}: it is not a YuzuFox file" }
+                    elseif (Test-Path $f) { Remove-Item -Force $f; SayNote "[+] Removed $f" }
                     else               { SayNote "[~] No user.js in $($Profiles[$i].Path)" }
                 }
                 Say "Done. Restart Firefox to apply."
@@ -313,7 +320,7 @@ if ($Mode -ne "system") {
                     catch {
                         Write-Host "!!! Error: Could not download user.js from $UserJsUrl" -ForegroundColor Red
                         Write-Host "    $($_.Exception.Message)" -ForegroundColor Red
-                        return
+                        exit 1
                     }
 
                     foreach ($i in $Selected) {
@@ -324,6 +331,8 @@ if ($Mode -ne "system") {
                         $dest = Join-Path $p.Path "user.js"
 
                         Backup-ExistingFile $dest
+                        # Copy-Item could write through a symlink, into the dotfiles it points at
+                        Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $dest
                         Copy-Item -Force "$tmp\user.js" $dest
                         $overrides = Join-Path $p.Path "user-overrides.js"
                         if (Test-Path $overrides) {

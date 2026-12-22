@@ -152,9 +152,10 @@ fi
 # Firefox profile locations; every one that exists is used.
 MOZ_DIRS=(
   "$HOME/.mozilla/firefox"
-  "$HOME/.config/mozilla/firefox"
+  "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
   "$HOME/snap/firefox/common/.mozilla/firefox"
   "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
+  "$HOME/.var/app/org.mozilla.firefox/config/mozilla/firefox"
   "$HOME/Library/Application Support/Firefox"
 )
 PROFILES_INI_CANDIDATES=(
@@ -163,6 +164,7 @@ PROFILES_INI_CANDIDATES=(
   "${MOZ_DIRS[2]}/profiles.ini"
   "${MOZ_DIRS[3]}/profiles.ini"
   "${MOZ_DIRS[4]}/profiles.ini"
+  "${MOZ_DIRS[5]}/profiles.ini"
 )
 
 # -----------------------------------------------------------------------------
@@ -258,6 +260,10 @@ backup_system_file() {
 
 restore_system_file() {
   local dest="$1"
+  if sudo test -f "$dest" && ! sudo grep -qsE "$YUZU_MARKER" "$dest"; then
+    say_note "[!] Kept $dest: it is not a YuzuFox file"
+    return 0
+  fi
   # Older installers could back up YuzuFox's own file; never restore that.
   if sudo test -f "$dest.yuzubak" && ! sudo grep -qsE "$YUZU_MARKER" "$dest.yuzubak"; then
     sudo mv -f "$dest.yuzubak" "$dest"
@@ -347,7 +353,9 @@ uninstall_profiles() {
   select_profiles
   for i in "${SELECTED_IDX[@]}"; do
     f="${PROFILE_PATH[$i]}/user.js"
-    if [ -f "$f" ]; then
+    if [ -f "$f" ] && ! grep -qE "$YUZU_MARKER" "$f"; then
+      say_note "[!] Kept $f: it is not a YuzuFox file"
+    elif [ -f "$f" ]; then
       rm -f "$f"
       say_note "[+] Removed $f"
     else
@@ -367,13 +375,16 @@ if [ "$ALL" != "1" ] && [ ! -t 0 ] && { [ "$MODE" != "system" ] || [ "$UNINSTALL
   require_tty
 fi
 
-if pgrep -x firefox &>/dev/null || pgrep -x firefox-esr &>/dev/null; then
+if [ "$DRY_RUN" != "1" ] && { pgrep -x firefox &>/dev/null || pgrep -x firefox-esr &>/dev/null; }; then
   die "Firefox is running. Please close it first."
 fi
 
+DRY_ACTION="install"
+[ "$UNINSTALL" = "1" ] && DRY_ACTION="restore or remove"
+
 if [ "$MODE" != "profiles" ]; then
   if [ "$DRY_RUN" = "1" ]; then
-    say "[DRY-RUN] [$OS] Would install:"
+    say "[DRY-RUN] [$OS] Would $DRY_ACTION:"
     say_note "    - $POLICIES_DEST"
     if [ "$PREFS_FOUND" = "1" ]; then
       say_note "    - $PREFS_DEST"
@@ -391,7 +402,7 @@ fi
 if [ "$MODE" != "system" ]; then
   if read_profiles; then
     if [ "$DRY_RUN" = "1" ]; then
-      say "[DRY-RUN] Would install user.js to:"
+      say "[DRY-RUN] Would $DRY_ACTION user.js in:"
       select_profiles
       for idx in "${SELECTED_IDX[@]}"; do
         say_note "  $(basename "${PROFILE_PATH[$idx]}")/user.js"
