@@ -193,10 +193,17 @@ jobs:
         run: |
           ./install.sh --uninstall --all
           for p in default test; do
-            [ -f "$HOME/.mozilla/firefox/Profiles/$p/user.js" ] && { echo "user.js still present in $p"; exit 1; }
+            if [ -f "$HOME/.mozilla/firefox/Profiles/$p/user.js" ]; then echo "user.js still present in $p"; exit 1; fi
           done
           grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "original policies.json was not restored"; exit 1; }
           echo "user.js removed from all fake profiles."
+      - name: Uninstall keeps files that are not YuzuFox's
+        run: |
+          P="$HOME/.mozilla/firefox/Profiles/default"
+          echo "my own user.js" > "$P/user.js"
+          ./install.sh --uninstall --all
+          grep -qx "my own user.js" "$P/user.js" || { echo "user's own user.js was removed"; exit 1; }
+          grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "admin's own policies.json was removed"; exit 1; }
 
   validate-build-sync:
     runs-on: ubuntu-latest
@@ -204,6 +211,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check generated files are in sync
         run: python3 build.py --check
+      - name: Self-check the config parsers
+        run: python3 scripts/test_checks.py
 
   validate-psscriptanalyzer:
     runs-on: windows-latest
@@ -228,10 +237,17 @@ jobs:
 
   validate-powershell:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # powershell is Windows PowerShell 5.1, the one the README tells users to run
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up fake Firefox profiles
-        shell: pwsh
         run: |
           $profilesDir = "$env:APPDATA\Mozilla\Firefox"
           New-Item -ItemType Directory -Force -Path "$profilesDir\Profiles\default" | Out-Null
@@ -250,14 +266,12 @@ jobs:
           "@ | Set-Content -Path "$profilesDir\profiles.ini" -Encoding ASCII
           "existing default user.js" | Set-Content -Path "$profilesDir\Profiles\default\user.js" -Encoding ASCII
       - name: Dry-run install.ps1 -ProfilesOnly -DryRun -All
-        shell: pwsh
         run: |
           $out = .\install.ps1 -ProfilesOnly -DryRun -All *>&1
           $exitCode = $LASTEXITCODE
           $out | Out-String | Write-Host
           if ($exitCode -and $exitCode -ne 0) { throw "install.ps1 dry-run exited with $exitCode" }
       - name: Install user.js with install.ps1 -ProfilesOnly -All
-        shell: pwsh
         run: |
           .\install.ps1 -ProfilesOnly -All
           foreach ($p in @('default','test')) {
@@ -268,7 +282,6 @@ jobs:
           if (-not (Test-Path $bak)) { throw "existing user.js was not backed up" }
           Write-Host "user.js installed and backup created."
       - name: Update keeps the original backup and applies user-overrides.js
-        shell: pwsh
         run: |
           $p = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
           'user_pref("yuzufox.test", true);' | Set-Content -Path "$p\user-overrides.js" -Encoding ASCII
@@ -276,7 +289,6 @@ jobs:
           if ((Get-Content "$p\user.js.yuzubak") -ne "existing default user.js") { throw "original backup was overwritten" }
           if (-not (Select-String -Path "$p\user.js" -SimpleMatch "yuzufox.test" -Quiet)) { throw "user-overrides.js was not applied" }
       - name: Uninstall user.js with install.ps1 -ProfilesOnly -Uninstall -All
-        shell: pwsh
         run: |
           .\install.ps1 -ProfilesOnly -Uninstall -All
           foreach ($p in @('default','test')) {
@@ -284,3 +296,9 @@ jobs:
             if (Test-Path $f) { throw "user.js still present in $p" }
           }
           Write-Host "user.js removed from all fake profiles."
+      - name: Uninstall keeps a user.js that is not YuzuFox's
+        run: |
+          $f = "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js"
+          "my own user.js" | Set-Content -Path $f -Encoding ASCII
+          .\install.ps1 -ProfilesOnly -Uninstall -All
+          if ((Get-Content $f) -ne "my own user.js") { throw "user's own user.js was removed" }

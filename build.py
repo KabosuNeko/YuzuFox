@@ -55,7 +55,7 @@ def parse_sources(sources, repo_root):
         current_source = "YuzuFox"
         current_note = None
         with src.open("r", encoding="utf-8") as fh:
-            for line in fh:
+            for lineno, line in enumerate(fh, 1):
                 stripped = line.strip()
                 if stripped == "":
                     current_source = "YuzuFox"
@@ -70,20 +70,20 @@ def parse_sources(sources, repo_root):
                         current_note = m.group(1)
                     continue
                 m = USER_PREF_RE.match(stripped)
-                if m:
-                    name = m.group(1)
-                    value = parse_value(m.group(2))
-                    prefs.append({
-                        "pref": name,
-                        "value": value,
-                        "files": [rel],
-                        "source": current_source,
-                        "note": current_note,
-                    })
-                    pref_files.setdefault(name, set()).add(rel)
-                    current_source = "YuzuFox"
-                    current_note = None
-                    continue
+                if not m:
+                    sys.exit(f"Error: {rel}:{lineno}: not a valid user_pref line: {stripped}")
+                name = m.group(1)
+                if rel in pref_files.get(name, ()):
+                    sys.exit(f"Error: {rel}:{lineno}: {name} is set twice in this file")
+                value = parse_value(m.group(2))
+                prefs.append({
+                    "pref": name,
+                    "value": value,
+                    "files": [rel],
+                    "source": current_source,
+                    "note": current_note,
+                })
+                pref_files.setdefault(name, set()).add(rel)
                 current_source = "YuzuFox"
                 current_note = None
     return prefs, pref_files
