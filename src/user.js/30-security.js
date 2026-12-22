@@ -2,9 +2,6 @@
 // SECURITY
 // -----------------------------------------------------------------------------
 
-// [SOURCE: Betterfox] [NOTE: disable OCSP in favor of CRLite]
-user_pref("security.OCSP.enabled", 0);
-
 // [SOURCE: Betterfox] [NOTE: warn on unsafe SSL renegotiation]
 user_pref("security.ssl.treat_unsafe_negotiation_as_broken", true);
 
@@ -25,7 +22,6 @@ user_pref("browser.download.manager.addToRecentDocs", false);
 
 // [SOURCE: Arkenfox] [NOTE: do not open download panel automatically]
 user_pref("browser.download.alwaysOpenPanel", false);
-
 
 // [SOURCE: Arkenfox] [NOTE: always ask before handling new MIME types]
 user_pref("browser.download.always_ask_before_handling_new_types", true);

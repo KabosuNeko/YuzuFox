@@ -82,6 +82,3 @@ user_pref("view_source.wrap_long_lines", true);
 
 // [SOURCE: Betterfox] [NOTE: suggest www. on HTTPS-Only warning pages]
 user_pref("dom.security.https_only_mode_error_page_user_suggestions", true);
-
-// [SOURCE: YuzuFox] [NOTE: enable playback speed controls in Picture-in-Picture window]
-user_pref("media.videocontrols.picture-in-picture.playback-speed.enabled", true);
