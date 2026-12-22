@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T09:26:49.029419+00:00",
+  "generated_at": "2026-12-22T14:45:13.061341+00:00",
   "prefs": [
     {
       "files": [
@@ -204,7 +204,7 @@
         "src/user.js/50-ui-qol.js"
       ],
       "note": null,
-      "pref": "browser.tabs.loadBookmarksInBackground",
+      "pref": "browser.tabs.loadUILinkInBackground",
       "source": "YuzuFox",
       "value": true
     },
@@ -213,7 +213,7 @@
         "src/user.js/50-ui-qol.js"
       ],
       "note": "open bookmarks in background tab without stealing focus",
-      "pref": "browser.tabs.loadBookmarksInTabs",
+      "pref": "browser.tabs.loadUILinkInTab",
       "source": "Betterfox",
       "value": true
     },
@@ -276,7 +276,7 @@
         "src/user.js/50-ui-qol.js"
       ],
       "note": null,
-      "pref": "browser.urlbar.suggest.quicksuggest.nonsponsored",
+      "pref": "browser.urlbar.suggest.quicksuggest.all",
       "source": "YuzuFox",
       "value": false
     },
