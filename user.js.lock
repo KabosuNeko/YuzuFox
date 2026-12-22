@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T14:45:13.061341+00:00",
+  "generated_at": "2026-12-22T15:18:57.490223+00:00",
   "prefs": [
     {
       "files": [
@@ -390,6 +390,24 @@
     },
     {
       "files": [
+        "src/user.js/20-privacy.js"
+      ],
+      "note": "disable address and credit card autofill",
+      "pref": "extensions.formautofill.addresses.enabled",
+      "source": "YuzuFox",
+      "value": false
+    },
+    {
+      "files": [
+        "src/user.js/20-privacy.js"
+      ],
+      "note": null,
+      "pref": "extensions.formautofill.creditCards.enabled",
+      "source": "YuzuFox",
+      "value": false
+    },
+    {
+      "files": [
         "src/user.js/50-ui-qol.js"
       ],
       "note": "highlight all findbar matches and modal dimming",
@@ -543,15 +561,6 @@
     },
     {
       "files": [
-        "src/user.js/50-ui-qol.js"
-      ],
-      "note": "enable playback speed controls in Picture-in-Picture window",
-      "pref": "media.videocontrols.picture-in-picture.playback-speed.enabled",
-      "source": "YuzuFox",
-      "value": true
-    },
-    {
-      "files": [
         "src/user.js/20-privacy.js"
       ],
       "note": "always show Punycode for IDNs",
@@ -597,15 +606,6 @@
     },
     {
       "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "trim cross-origin referrers to scheme+host+port",
-      "pref": "network.http.referer.XOriginTrimmingPolicy",
-      "source": "Arkenfox + Betterfox",
-      "value": 2
-    },
-    {
-      "files": [
         "src/user.js/10-network.js"
       ],
       "note": "disable link-mouseover speculative connections",
@@ -642,60 +642,6 @@
     },
     {
       "files": [
-        "src/user.js/40-telemetry-connections.js"
-      ],
-      "note": "block desktop notifications by default",
-      "pref": "permissions.default.desktop-notification",
-      "source": "Arkenfox",
-      "value": 2
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "block geolocation by default",
-      "pref": "permissions.default.geo",
-      "source": "Betterfox",
-      "value": 2
-    },
-    {
-      "files": [
-        "src/user.js/40-telemetry-connections.js"
-      ],
-      "note": "clear default permissions URL",
-      "pref": "permissions.manager.defaultsUrl",
-      "source": "Arkenfox + Betterfox",
-      "value": ""
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "strict tracking protection list channels",
-      "pref": "privacy.annotate_channels.strict_list.enabled",
-      "source": "Betterfox",
-      "value": true
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "isolate content script resources",
-      "pref": "privacy.antitracking.isolateContentScriptResources",
-      "source": "Arkenfox + Betterfox",
-      "value": true
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": "bounce tracking protection purge mode",
-      "pref": "privacy.bounceTrackingProtection.mode",
-      "source": "Arkenfox + Betterfox",
-      "value": 1
-    },
-    {
-      "files": [
         "src/user.js/20-privacy.js"
       ],
       "note": "send Global Privacy Control signal (matches the Betterfox crowd's Sec-GPC header)",
@@ -707,28 +653,10 @@
       "files": [
         "src/user.js/20-privacy.js"
       ],
-      "note": "strip tracking query parameters via dynamic lists",
-      "pref": "privacy.query_stripping.enabled",
-      "source": "Betterfox",
-      "value": true
-    },
-    {
-      "files": [
-        "src/user.js/20-privacy.js"
-      ],
-      "note": null,
-      "pref": "privacy.query_stripping.enabled.pbmode",
+      "note": "keep Mozilla's fixes for major site breakage in Strict mode, which setting the category from user.js turns off",
+      "pref": "privacy.trackingprotection.allow_list.baseline.enabled",
       "source": "YuzuFox",
       "value": true
-    },
-    {
-      "files": [
-        "src/user.js/30-security.js"
-      ],
-      "note": "disable OCSP in favor of CRLite",
-      "pref": "security.OCSP.enabled",
-      "source": "Betterfox",
-      "value": 0
     },
     {
       "files": [
@@ -819,15 +747,6 @@
       "pref": "view_source.wrap_long_lines",
       "source": "YuzuFox",
       "value": true
-    },
-    {
-      "files": [
-        "src/user.js/60-os-specific.js"
-      ],
-      "note": "use XDG portal file picker",
-      "pref": "widget.use-xdg-desktop-portal.file-picker",
-      "source": "cachyos-firefox-settings",
-      "value": 1
     }
   ],
   "sources": [

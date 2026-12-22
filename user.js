@@ -49,8 +49,8 @@ user_pref("dom.security.https_only_mode_send_http_background_request", false);
 // ETP strict mode (enables FPP on known tracking lists without breaking canvas globally)
 user_pref("browser.contentblocking.category", "strict");
 
-// isolate content script resources
-user_pref("privacy.antitracking.isolateContentScriptResources", true);
+// keep Mozilla's fixes for major site breakage in Strict mode, which setting the category from user.js turns off
+user_pref("privacy.trackingprotection.allow_list.baseline.enabled", true);
 
 // send Global Privacy Control signal (matches the Betterfox crowd's Sec-GPC header)
 user_pref("privacy.globalprivacycontrol.enabled", true);
@@ -58,21 +58,12 @@ user_pref("privacy.globalprivacycontrol.enabled", true);
 // disable CSP reporting
 user_pref("security.csp.reporting.enabled", false);
 
-// trim cross-origin referrers to scheme+host+port
-user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
-
-// strip tracking query parameters via dynamic lists
-user_pref("privacy.query_stripping.enabled", true);
-user_pref("privacy.query_stripping.enabled.pbmode", true);
-
-// strict tracking protection list channels
-user_pref("privacy.annotate_channels.strict_list.enabled", true);
-
-// bounce tracking protection purge mode
-user_pref("privacy.bounceTrackingProtection.mode", 1);
-
 // disable search and form history
 user_pref("browser.formfill.enable", false);
+
+// disable address and credit card autofill
+user_pref("extensions.formautofill.addresses.enabled", false);
+user_pref("extensions.formautofill.creditCards.enabled", false);
 
 // disable formless and private browsing password capture
 user_pref("signon.formlessCapture.enabled", false);
@@ -93,18 +84,12 @@ user_pref("network.IDN_show_punycode", true);
 // disable PDF.js scripting
 user_pref("pdfjs.enableScripting", false);
 
-// block geolocation by default
-user_pref("permissions.default.geo", 2);
-
 // use BeaconDB for geolocation
 user_pref("geo.provider.network.url", "https://beacondb.net/v1/geolocate");
 
 // -----------------------------------------------------------------------------
 // SECURITY
 // -----------------------------------------------------------------------------
-
-// disable OCSP in favor of CRLite
-user_pref("security.OCSP.enabled", 0);
 
 // warn on unsafe SSL renegotiation
 user_pref("security.ssl.treat_unsafe_negotiation_as_broken", true);
@@ -127,25 +112,17 @@ user_pref("browser.download.manager.addToRecentDocs", false);
 // do not open download panel automatically
 user_pref("browser.download.alwaysOpenPanel", false);
 
-
 // always ask before handling new MIME types
 user_pref("browser.download.always_ask_before_handling_new_types", true);
 // -----------------------------------------------------------------------------
 // STARTUP & QUIET SESSION
 // -----------------------------------------------------------------------------
 
-
 // write session state every 60 seconds
 user_pref("browser.sessionstore.interval", 60000);
 
 // load pinned tabs on demand when restoring session
 user_pref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
-
-// block desktop notifications by default
-user_pref("permissions.default.desktop-notification", 2);
-
-// clear default permissions URL
-user_pref("permissions.manager.defaultsUrl", "");
 // -----------------------------------------------------------------------------
 // UI & QUALITY OF LIFE
 // -----------------------------------------------------------------------------
@@ -230,19 +207,13 @@ user_pref("view_source.wrap_long_lines", true);
 
 // suggest www. on HTTPS-Only warning pages
 user_pref("dom.security.https_only_mode_error_page_user_suggestions", true);
-
-// enable playback speed controls in Picture-in-Picture window
-user_pref("media.videocontrols.picture-in-picture.playback-speed.enabled", true);
 // -----------------------------------------------------------------------------
 // OS SPECIFIC
 // -----------------------------------------------------------------------------
 
-// Linux: disable geoclue, portal file picker, enable middle-click autoscroll
+// Linux: disable geoclue, enable middle-click autoscroll
 // disable Red Hat geoclue location service
 user_pref("geo.provider.use_geoclue", false);
-
-// use XDG portal file picker
-user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 
 // enable middle-click autoscroll (matches Windows behavior)
 user_pref("general.autoScroll", true);

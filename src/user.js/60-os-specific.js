@@ -2,12 +2,9 @@
 // OS SPECIFIC
 // -----------------------------------------------------------------------------
 
-// Linux: disable geoclue, portal file picker, enable middle-click autoscroll
+// Linux: disable geoclue, enable middle-click autoscroll
 // [SOURCE: Arkenfox] [NOTE: disable Red Hat geoclue location service]
 user_pref("geo.provider.use_geoclue", false);
-
-// [SOURCE: cachyos-firefox-settings] [NOTE: use XDG portal file picker]
-user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
 
 // [SOURCE: Betterfox] [NOTE: enable middle-click autoscroll (matches Windows behavior)]
 user_pref("general.autoScroll", true);

@@ -46,14 +46,13 @@ user_pref("browser.safebrowsing.downloads.remote.enabled", true);
 
 ## Search Engines
 
-DuckDuckGo is configured as the default search engine in `policies.json`. Four engines with quick-search aliases are included:
+DuckDuckGo is configured as the default search engine in `policies.json`. Two more engines with quick-search aliases are included:
 
 | Engine | Alias | Description |
 | :--- | :--- | :--- |
 | DuckDuckGo | *(default)* | Default private search |
 | Startpage | `sp` | Google search results without user tracking |
 | DuckDuckGo Lite | `dl` | Minimal, text-only DuckDuckGo interface |
-| SearXNG | `sx` | Decentralized privacy metasearch |
 
 Usage in URL bar: type `sp Arch Linux wiki` to search Startpage directly.
 
@@ -89,7 +88,7 @@ Enable your region-specific filters directly in uBlock Origin:
 
 ## AI Features
 
-`policies.json` sets `AIControls.Default = blocked`, which disables Firefox's AI chat, link previews, Smart Window, tab-group suggestions, page translation, PDF alt text, and the AI Controls entry for on-device speech recognition. To keep a local feature such as Firefox Translations, set that feature back to `{"Value": "available", "Locked": false}` under `AIControls` and remove the matching locked pref from `yuzu.js` (for example `browser.translations.enable`), then restart Firefox. Edit the installed files: rerunning the installer downloads fresh copies and keeps yours as `.yuzuprev`.
+`policies.json` sets `AIControls.Default = blocked`, which disables Firefox's AI chat, link previews, Smart Window, tab-group suggestions, PDF alt text, and the AI Controls entry for on-device speech recognition. Page translation stays available because it runs on your device; Firefox downloads a language model the first time you use it. To allow another feature, add it to `AIControls` the way `Translations` is, remove any matching locked pref from `yuzu.js`, then restart Firefox. Edit the installed files: rerunning the installer downloads fresh copies and keeps yours as `.yuzuprev`.
 
 ---
 
@@ -115,6 +114,13 @@ YuzuFox hardens form behavior out of the box (`signon.autofillForms = false` pre
 If you use an external manager, disable Firefox's built-in password saving prompts completely by adding this to `user-overrides.js`:
 ```js
 user_pref("signon.rememberSignons", false);
+```
+
+### How to Re-enable Address and Card Autofill
+YuzuFox turns both off in `user.js`, so a change made in Settings lasts only until the next restart. To keep them on, add this to `user-overrides.js`:
+```js
+user_pref("extensions.formautofill.addresses.enabled", true);
+user_pref("extensions.formautofill.creditCards.enabled", true);
 ```
 
 ---
@@ -145,23 +151,19 @@ To allow media to autoplay on streaming sites (YouTube, Twitch, Spotify):
 
 ## Hardware Acceleration & Resource Usage
 
-YuzuFox trades idle memory headroom for lower rendering latency and disk endurance:
+YuzuFox gives media, canvas, and shaders larger caches than stock. The page cache keeps Firefox's defaults: without the disk cache, Firefox downloads everything again after a restart.
 
-### Memory Caching (Zero Disk Cache Writes)
+### Memory Caching
 | Preference | Default | YuzuFox | Purpose |
 | :--- | :--- | :--- | :--- |
-| `browser.cache.disk.enable` | `true` | `false` | Eliminates disk cache I/O; protects SSDs from continuous small writes |
-| `browser.cache.memory.capacity` | `-1` (auto) | `262144` | 256 MB memory cache pool |
 | `media.memory_cache_max_size` | `8192` | `65536` | 64 MB per media element buffer |
 | `gfx.canvas.accelerated.cache-size` | `256` | `512` | 512 MB accelerated canvas cache |
 
 ### GPU Acceleration
 | Preference | Default | YuzuFox | Purpose |
 | :--- | :--- | :--- | :--- |
-| `media.hardware-video-decoding.force-enabled` | auto | `true` | Enforces hardware video decoding |
-| `media.gpu-process-decoder` | auto | `true` | Isolates video decoding inside dedicated GPU process |
-| `gfx.webrender.precache-shaders` | auto | `true` | Pre-compiles shaders to avoid first-paint stutter |
-| `gfx.webrender.program-binary-disk` | auto | `true` | Caches compiled shader binaries to disk |
+| `gfx.webrender.precache-shaders` | `false` | `true` | Pre-compiles shaders to avoid first-paint stutter |
+| `gfx.webrender.program-binary-disk` | `false` (`true` on Windows) | `true` | Caches compiled shader binaries to disk |
 
 ### Verifying Hardware Video Decoding
 To confirm that your GPU is decoding video rather than consuming CPU:
@@ -171,8 +173,8 @@ To confirm that your GPU is decoding video rather than consuming CPU:
    - Intel: `sudo intel_gpu_top` (observe the `Video` bar).
    - NVIDIA / AMD: `nvtop` (observe the `DEC` percentage).
 
-> [!WARNING]
-> `media.hardware-video-decoding.force-enabled = true` forces hardware decoding even when Firefox would disable it. On older GPUs or broken drivers this can cause crashes, artifacts, or playback failures. If that happens, set the pref to `false` in `user-overrides.js`.
+> [!NOTE]
+> Firefox uses hardware decoding by default, except on drivers it knows to be broken, and on Linux that includes NVIDIA. If yours works, for example with `nvidia-vaapi-driver`, add `user_pref("media.hardware-video-decoding.force-enabled", true);` to `user-overrides.js`. Remove it again if you see crashes, artifacts, or playback failures.
 
 > [!TIP]
 > **Older iGPUs (H.264 fallback)**: If your CPU spikes to 100% on YouTube because an older GPU lacks native VP9/AV1 hardware decoding, install the [enhanced-h264ify](https://addons.mozilla.org/firefox/addon/enhanced-h264ify/) extension to force YouTube to serve lightweight H.264 streams that your GPU handles natively.
@@ -181,11 +183,9 @@ To confirm that your GPU is decoding video rather than consuming CPU:
 If your system has limited physical memory, add these lines to `user-overrides.js`:
 
 ```js
-user_pref("browser.cache.memory.capacity", 65536);           // 64 MB cache
 user_pref("gfx.canvas.accelerated.cache-size", 256);         // Stock canvas cache
 user_pref("browser.sessionhistory.max_total_viewers", 3);    // 3 back/forward pages
 user_pref("media.memory_cache_max_size", 8192);              // Stock, 8 MB per media stream
-user_pref("network.http.max-connections", 900);              // Stock connection count
 ```
 
 ---
@@ -242,7 +242,7 @@ Check currently applied preferences by navigating to `about:config` or `about:su
 To check system-wide preferences, inspect `/usr/lib/firefox/browser/defaults/preferences/yuzu.js` or open `about:preferences`.
 
 ### Reverting Profile Overrides
-If an individual website behaves unexpectedly, test without `user.js`:
+If an individual website behaves unexpectedly, test without `user.js`. Newer Firefox versions on Linux may keep profiles in `~/.config/mozilla/firefox` instead of `~/.mozilla/firefox`; `about:support` shows the folder in use.
 ```bash
 # Temporarily disable profile user.js
 mv ~/.mozilla/firefox/<profile>/user.js ~/.mozilla/firefox/<profile>/user.js.bak
@@ -268,11 +268,11 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -All
 
 Source organization:
 - `src/user.js/10-network.js`: Sockets, speculative connections, prefetching
-- `src/user.js/20-privacy.js`: ETP Strict, FPP, query stripping, form security
-- `src/user.js/30-security.js`: CRLite, TLS, certificate verification
+- `src/user.js/20-privacy.js`: ETP Strict, HTTPS-Only, form security
+- `src/user.js/30-security.js`: TLS, certificate error pages, downloads
 - `src/user.js/40-telemetry-connections.js`: Startup pages, session storage
 - `src/user.js/50-ui-qol.js`: UI layout, search suggestions, URL bar, scroll settings
-- `src/user.js/60-os-specific.js`: Linux (Wayland/XDG portal), Windows, macOS
+- `src/user.js/60-os-specific.js`: Linux, Windows, macOS
 
 Rebuild after editing:
 ```bash
