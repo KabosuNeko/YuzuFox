@@ -3,6 +3,8 @@
 // --- Speed ---
 // Load more files at once from HTTP/1.1 servers
 pref("network.http.max-persistent-connections-per-server", 10);
+// Keep more canvas images on the GPU (MB). Pages that draw hundreds of images overflow the default 256
+pref("gfx.canvas.accelerated.cache-size", 512);
 // Unload unused tabs when memory is almost full. Windows does this already, Linux does not
 pref("browser.tabs.unloadOnLowMemory", true);
 
