@@ -50,7 +50,7 @@ yay -S yuzufox-git
 
 The package applies to every profile. It replaces `cachyos-firefox-settings`, which turns Safe Browsing off completely.
 
-[`firefox-pure`](https://packages.cachyos.org/package/cachyos/x86_64/firefox-pure) pulls in `cachyos-firefox-settings` by default. Install `yuzufox-git` first, then `sudo pacman -S firefox-pure`, and answer `y` when pacman asks to replace `firefox`.
+[`firefox-pure`](https://packages.cachyos.org/package/cachyos/x86_64/firefox-pure) pulls in `cachyos-firefox-settings` by default. Install `yuzufox-git` first, then `sudo pacman -S firefox-pure`, and answer `y` when pacman asks to replace `firefox`. It runs only on Wayland, and its updates, including security fixes, can arrive later than those of `firefox`; compare the versions with `pacman -Si firefox firefox-pure` first.
 
 ### Other Linux distributions
 
