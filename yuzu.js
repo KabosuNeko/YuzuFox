@@ -1,9 +1,75 @@
-// YuzuFox: promotions that policies.json cannot turn off.
+// YuzuFox: what policies.json cannot do. These are defaults, so Settings and about:config still win.
 
-// about:addons: the Recommendations page and the suggestions in the extension list
+// --- Speed ---
+// Load more files at once from HTTP/1.1 servers
+pref("network.http.max-persistent-connections-per-server", 10);
+
+// --- Promotions ---
 pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
-
-// about:protections: the mobile app card and the VPN banner
 pref("browser.contentblocking.report.show_mobile_app", false);
 pref("browser.vpn_promo.enabled", false);
+pref("browser.urlbar.trending.featureGate", false);
+pref("browser.urlbar.groupLabels.enabled", false);
+pref("browser.aboutConfig.showWarning", false);
+pref("sidebar.visibility", "hide-launcher");
+
+// --- Privacy ---
+// Ask websites not to sell or share your data, as Betterfox does
+pref("privacy.globalprivacycontrol.enabled", true);
+// Do not send what you type in the address bar to the search engine
+pref("browser.search.suggest.enabled", false);
+// Do not save what you type into forms and search boxes
+pref("browser.formfill.enable", false);
+// Do not offer to save passwords from private windows or pages without a login form
+pref("signon.formlessCapture.enabled", false);
+pref("signon.privateBrowsingCapture.enabled", false);
+
+// --- Security ---
+// Do not let embedded content from other sites ask for a login
+pref("network.auth.subresource-http-auth-allow", 1);
+// Warn about servers with unsafe TLS renegotiation, and show details on certificate errors
+pref("security.ssl.treat_unsafe_negotiation_as_broken", true);
+pref("browser.xul.error_pages.expert_bad_cert", true);
+
+// --- Downloads ---
+pref("browser.download.start_downloads_in_tmp_dir", true);
+pref("browser.download.manager.addToRecentDocs", false);
+pref("browser.download.alwaysOpenPanel", false);
+pref("browser.download.open_pdf_attachments_inline", true);
+
+// --- Interface ---
+// Allow userChrome.css and userContent.css, and the compact density option
+pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+pref("browser.compactmode.show", true);
+// Address bar: hide https:// until you click, and show the address instead of the search terms
+pref("browser.urlbar.trimHttps", true);
+pref("browser.urlbar.untrimOnUserInteraction.featureGate", true);
+pref("browser.urlbar.showSearchTerms.enabled", false);
+// Tabs: open next to the current one, keep the window when the last one closes
+pref("browser.tabs.insertAfterCurrent", true);
+pref("browser.tabs.closeWindowWithLastTab", false);
+pref("browser.tabs.loadUILinkInTab", true);
+pref("browser.tabs.loadUILinkInBackground", true);
+pref("browser.bookmarks.openInTabClosesMenu", false);
+// Find in page: highlight every match and dim the rest
+pref("findbar.highlightAll", true);
+pref("findbar.modalHighlight", true);
+pref("view_source.wrap_long_lines", true);
+// Keep text you copied when an editor would otherwise cut a long paste
+pref("editor.truncate_user_pastes", false);
+// Linux: middle-click scrolls, Alt alone does not open the menu
+pref("general.autoScroll", true);
+pref("browser.tabs.searchclipboardfor.middleclick", false);
+pref("ui.key.menuAccessKeyFocuses", false);
+
+// --- Smooth scrolling ---
+pref("general.smoothScroll.msdPhysics.enabled", true);
+pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
+pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 200);
+pref("general.smoothScroll.msdPhysics.regularSpringConstant", 250);
+pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
+pref("general.smoothScroll.msdPhysics.slowdownMinDeltaRatio", "2.0");
+pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
+pref("general.smoothScroll.currentVelocityWeighting", "1.0");
+pref("general.smoothScroll.stopDecelerationWeighting", "1.0");

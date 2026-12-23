@@ -6,7 +6,6 @@ on:
     paths:
       - 'policies.json'
       - 'yuzu.js'
-      - 'user.js'
       - 'install.sh'
       - 'install.ps1'
       - 'scripts/**'
@@ -15,7 +14,6 @@ on:
     paths:
       - 'policies.json'
       - 'yuzu.js'
-      - 'user.js'
       - 'install.sh'
       - 'install.ps1'
       - 'scripts/**'
@@ -99,7 +97,6 @@ jobs:
           mkdir -p "$FAKE_ROOT/etc/firefox/policies" \
                    "$FAKE_ROOT/usr/lib/firefox/browser/defaults/preferences"
           printf 'old policies\n' > "$FAKE_ROOT/etc/firefox/policies/policies.json"
-          printf 'old yuzu\n' > "$FAKE_ROOT/usr/lib/firefox/browser/defaults/preferences/yuzu.js"
           cat > "$FAKE_BIN/sudo" <<'EOF'
           #!/usr/bin/env bash
           # Redirects system-wide writes into FAKE_ROOT so the CI job stays non-destructive.
@@ -133,6 +130,10 @@ jobs:
             rm -f "$FAKE_ROOT${args[2]}"
             exit 0
           fi
+          if [ "${args[0]}" = "chmod" ]; then
+            for f in "${args[@]:2}"; do chmod "${args[1]}" "$FAKE_ROOT$f"; done
+            exit 0
+          fi
           exec "${args[@]}"
           EOF
           cat > "$FAKE_BIN/pgrep" <<'EOF'
@@ -142,56 +143,40 @@ jobs:
           chmod +x "$FAKE_BIN/sudo" "$FAKE_BIN/pgrep"
           echo "$FAKE_BIN" >> "$GITHUB_PATH"
           echo "FAKE_ROOT=$FAKE_ROOT" >> "$GITHUB_ENV"
-      - name: Dry-run install.sh --all
-        run: ./install.sh --dry-run --all
-      - name: Install user.js with install.sh --all
+      - name: Dry-run
+        run: ./install.sh --dry-run
+      - name: Install, with files an older YuzuFox left behind
         run: |
-          ./install.sh --all
-          for p in default test; do
-            [ -f "$HOME/.mozilla/firefox/Profiles/$p/user.js" ] || { echo "user.js missing in $p"; exit 1; }
+          OLD="$FAKE_ROOT/usr/lib/firefox/browser/defaults/preferences/yuzu.js"
+          echo '// YuzuFox old' > "$OLD"
+          D="$HOME/.mozilla/firefox/Profiles/default"
+          T="$HOME/.mozilla/firefox/Profiles/test"
+          printf '%s\n' '// YuzuFox' 'user_pref("old.gone", true);' 'user_pref("old.changed", 1);' 'user_pref("mine.too", true);' > "$RUNNER_TEMP/dotfiles-user.js"
+          ln -sfn "$RUNNER_TEMP/dotfiles-user.js" "$T/user.js"
+          echo 'user_pref("mine.too", true);' > "$T/user-overrides.js"
+          printf '%s\n' 'user_pref("old.gone", true);' 'user_pref("old.changed", 2);' 'user_pref("mine.too", true);' 'user_pref("mine", "x");' > "$T/prefs.js"
+          ./install.sh
+          cmp policies.json "$FAKE_ROOT/etc/firefox/policies/policies.json"
+          cmp yuzu.js "$FAKE_ROOT/etc/firefox/defaults/pref/yuzu.js"
+          [ ! -e "$OLD" ] || { echo "old yuzu.js is still in the Firefox folder"; exit 1; }
+          printf '%s\n' 'user_pref("old.changed", 2);' 'user_pref("mine.too", true);' 'user_pref("mine", "x");' | cmp - "$T/prefs.js"
+          grep -q "old.gone" "$T/prefs.js.yuzubak" || { echo "prefs.js was not backed up"; exit 1; }
+          grep -q "old.gone" "$RUNNER_TEMP/dotfiles-user.js" || { echo "wrote through the symlink"; exit 1; }
+          [ ! -L "$T/user.js" ] && grep -qx 'user_pref("mine.too", true);' "$T/user.js" || { echo "user-overrides.js did not become user.js"; exit 1; }
+          grep -qx "existing default user.js" "$D/user.js" || { echo "user's own user.js was changed"; exit 1; }
+      - name: Update keeps the original backup
+        run: |
+          ./install.sh
+          grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json.yuzubak" || { echo "original backup was overwritten"; exit 1; }
+          grep -qx 'user_pref("mine.too", true);' "$HOME/.mozilla/firefox/Profiles/test/user.js"
+      - name: Uninstall restores the original files, twice
+        run: |
+          for _ in 1 2; do
+            ./install.sh --uninstall --yes
+            grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "original policies.json was not restored"; exit 1; }
+            [ ! -e "$FAKE_ROOT/etc/firefox/defaults/pref/yuzu.js" ] || { echo "yuzu.js is still installed"; exit 1; }
+            grep -qx "existing default user.js" "$HOME/.mozilla/firefox/Profiles/default/user.js" || { echo "user's own user.js was removed"; exit 1; }
           done
-          [ -f "$HOME/.mozilla/firefox/Profiles/default/user.js.yuzubak" ] || { echo "existing user.js was not backed up"; exit 1; }
-          echo "user.js installed and backed up in all fake profiles."
-      - name: Update keeps the original backup and applies user-overrides.js
-        run: |
-          P="$HOME/.mozilla/firefox/Profiles/default"
-          echo 'user_pref("yuzufox.test", true);' > "$P/user-overrides.js"
-          ./install.sh --all
-          grep -qx "existing default user.js" "$P/user.js.yuzubak" || { echo "original backup was overwritten"; exit 1; }
-          grep -q "yuzufox.test" "$P/user.js" || { echo "user-overrides.js was not applied"; exit 1; }
-          cmp user.js "$HOME/.mozilla/firefox/Profiles/test/user.js"
-      - name: Update resets values an older YuzuFox left in prefs.js
-        run: |
-          P="$HOME/.mozilla/firefox/Profiles/default"
-          printf '%s\n' '// YuzuFox' 'user_pref("old.gone", true);' 'user_pref("old.changed", 1);' 'user_pref("yuzufox.test", true);' > "$P/user.js"
-          printf '%s\n' 'user_pref("old.gone", true);' 'user_pref("old.changed", 2);' 'user_pref("yuzufox.test", true);' 'user_pref("mine", "x");' > "$P/prefs.js"
-          ./install.sh --all
-          printf '%s\n' 'user_pref("old.changed", 2);' 'user_pref("yuzufox.test", true);' 'user_pref("mine", "x");' | cmp - "$P/prefs.js"
-          grep -q "old.gone" "$P/prefs.js.yuzubak" || { echo "prefs.js was not backed up"; exit 1; }
-      - name: A symlinked user.js is replaced, not written through
-        run: |
-          P="$HOME/.mozilla/firefox/Profiles/test"
-          echo "dotfiles user.js" > "$RUNNER_TEMP/dotfiles-user.js"
-          ln -sfn "$RUNNER_TEMP/dotfiles-user.js" "$P/user.js"
-          ./install.sh --all
-          grep -qx "dotfiles user.js" "$RUNNER_TEMP/dotfiles-user.js" || { echo "wrote through the symlink"; exit 1; }
-          [ ! -L "$P/user.js" ] || { echo "user.js is still a symlink"; exit 1; }
-          cmp user.js "$P/user.js"
-      - name: Uninstall user.js with install.sh --uninstall --all
-        run: |
-          ./install.sh --uninstall --all
-          for p in default test; do
-            if [ -f "$HOME/.mozilla/firefox/Profiles/$p/user.js" ]; then echo "user.js still present in $p"; exit 1; fi
-          done
-          grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "original policies.json was not restored"; exit 1; }
-          echo "user.js removed from all fake profiles."
-      - name: Uninstall keeps files that are not YuzuFox's
-        run: |
-          P="$HOME/.mozilla/firefox/Profiles/default"
-          echo "my own user.js" > "$P/user.js"
-          ./install.sh --uninstall --all
-          grep -qx "my own user.js" "$P/user.js" || { echo "user's own user.js was removed"; exit 1; }
-          grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "admin's own policies.json was removed"; exit 1; }
 
   validate-checks:
     runs-on: ubuntu-latest
@@ -251,49 +236,32 @@ jobs:
           Path=Profiles\test
           "@ | Set-Content -Path "$profilesDir\profiles.ini" -Encoding ASCII
           "existing default user.js" | Set-Content -Path "$profilesDir\Profiles\default\user.js" -Encoding ASCII
-      - name: Dry-run install.ps1 -ProfilesOnly -DryRun -All
+      - name: Dry-run
+        run: .\install.ps1 -DryRun
+      - name: Install, with files an older YuzuFox left behind
         run: |
-          $out = .\install.ps1 -ProfilesOnly -DryRun -All *>&1
-          $exitCode = $LASTEXITCODE
-          $out | Out-String | Write-Host
-          if ($exitCode -and $exitCode -ne 0) { throw "install.ps1 dry-run exited with $exitCode" }
-      - name: Install user.js with install.ps1 -ProfilesOnly -All
-        run: |
-          .\install.ps1 -ProfilesOnly -All
-          foreach ($p in @('default','test')) {
-            $f = "$env:APPDATA\Mozilla\Firefox\Profiles\$p\user.js"
-            if (-not (Test-Path $f)) { throw "user.js missing in $p" }
+          $ff = "$env:ProgramFiles\Mozilla Firefox"
+          if (-not (Test-Path "$ff\firefox.exe")) { throw "the runner has no Firefox" }
+          New-Item -ItemType Directory -Force -Path "$ff\distribution" | Out-Null
+          "old policies" | Set-Content -Path "$ff\distribution\policies.json" -Encoding ASCII
+          $t = "$env:APPDATA\Mozilla\Firefox\Profiles\test"
+          '// YuzuFox', 'user_pref("old.gone", true);', 'user_pref("old.changed", 1);', 'user_pref("mine.too", true);' | Set-Content -Path "$t\user.js" -Encoding ASCII
+          'user_pref("mine.too", true);' | Set-Content -Path "$t\user-overrides.js" -Encoding ASCII
+          'user_pref("old.gone", true);', 'user_pref("old.changed", 2);', 'user_pref("mine.too", true);', 'user_pref("mine", "x");' | Set-Content -Path "$t\prefs.js" -Encoding ASCII
+          .\install.ps1
+          foreach ($f in "$ff\distribution\policies.json", "$ff\browser\defaults\preferences\yuzu.js") {
+            if (-not (Select-String -Path $f -SimpleMatch "// YuzuFox" -Quiet)) { throw "$f was not installed" }
           }
-          $bak = "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js.yuzubak"
-          if (-not (Test-Path $bak)) { throw "existing user.js was not backed up" }
-          Write-Host "user.js installed and backup created."
-      - name: Update keeps the original backup and applies user-overrides.js
+          $got = (Get-Content "$t\prefs.js") -join "|"
+          if ($got -ne 'user_pref("old.changed", 2);|user_pref("mine.too", true);|user_pref("mine", "x");') { throw "unexpected prefs.js: $got" }
+          if (-not (Test-Path "$t\prefs.js.yuzubak")) { throw "prefs.js was not backed up" }
+          if ((Get-Content "$t\user.js") -ne 'user_pref("mine.too", true);') { throw "user-overrides.js did not become user.js" }
+          if ((Get-Content "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js") -ne "existing default user.js") { throw "user's own user.js was changed" }
+      - name: Update keeps the original backup, uninstall restores it
         run: |
-          $p = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
-          'user_pref("yuzufox.test", true);' | Set-Content -Path "$p\user-overrides.js" -Encoding ASCII
-          .\install.ps1 -ProfilesOnly -All
-          if ((Get-Content "$p\user.js.yuzubak") -ne "existing default user.js") { throw "original backup was overwritten" }
-          if (-not (Select-String -Path "$p\user.js" -SimpleMatch "yuzufox.test" -Quiet)) { throw "user-overrides.js was not applied" }
-      - name: Update resets values an older YuzuFox left in prefs.js
-        run: |
-          $p = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
-          '// YuzuFox', 'user_pref("old.gone", true);', 'user_pref("old.changed", 1);', 'user_pref("yuzufox.test", true);' | Set-Content -Path "$p\user.js" -Encoding ASCII
-          'user_pref("old.gone", true);', 'user_pref("old.changed", 2);', 'user_pref("yuzufox.test", true);', 'user_pref("mine", "x");' | Set-Content -Path "$p\prefs.js" -Encoding ASCII
-          .\install.ps1 -ProfilesOnly -All
-          $got = (Get-Content "$p\prefs.js") -join "|"
-          if ($got -ne 'user_pref("old.changed", 2);|user_pref("yuzufox.test", true);|user_pref("mine", "x");') { throw "unexpected prefs.js: $got" }
-          if (-not (Test-Path "$p\prefs.js.yuzubak")) { throw "prefs.js was not backed up" }
-      - name: Uninstall user.js with install.ps1 -ProfilesOnly -Uninstall -All
-        run: |
-          .\install.ps1 -ProfilesOnly -Uninstall -All
-          foreach ($p in @('default','test')) {
-            $f = "$env:APPDATA\Mozilla\Firefox\Profiles\$p\user.js"
-            if (Test-Path $f) { throw "user.js still present in $p" }
-          }
-          Write-Host "user.js removed from all fake profiles."
-      - name: Uninstall keeps a user.js that is not YuzuFox's
-        run: |
-          $f = "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js"
-          "my own user.js" | Set-Content -Path $f -Encoding ASCII
-          .\install.ps1 -ProfilesOnly -Uninstall -All
-          if ((Get-Content $f) -ne "my own user.js") { throw "user's own user.js was removed" }
+          $ff = "$env:ProgramFiles\Mozilla Firefox"
+          .\install.ps1
+          .\install.ps1 -Uninstall -Yes
+          if ((Get-Content "$ff\distribution\policies.json") -ne "old policies") { throw "original policies.json was not restored" }
+          if (Test-Path "$ff\browser\defaults\preferences\yuzu.js") { throw "yuzu.js is still installed" }
+          if ((Get-Content "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js") -ne "existing default user.js") { throw "user's own user.js was removed" }

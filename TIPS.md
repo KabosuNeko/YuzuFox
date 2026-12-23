@@ -1,6 +1,6 @@
 # Tips
 
-Put your own preferences in `user-overrides.js` in your profile folder, then rerun the installer. With the AUR package, which does not manage your profile, use the profile's `user.js` instead. `about:support` shows the profile folder.
+Put your own preferences in a `user.js` in your profile folder and restart Firefox. `about:support` shows the folder. YuzuFox does not touch this file.
 
 ---
 
@@ -9,17 +9,11 @@ Put your own preferences in `user-overrides.js` in your profile folder, then rer
 YuzuFox 162.0.2 and older set these. Add the ones you want to keep:
 
 ```js
-user_pref("browser.contentblocking.category", "strict");               // Tracking protection: Strict
-user_pref("dom.security.https_only_mode", true);                       // HTTPS-Only mode
-user_pref("signon.autofillForms", false);                              // Fill in passwords only after a click
-user_pref("browser.search.suggest.enabled", false);                    // No search suggestions
-user_pref("general.smoothScroll.msdPhysics.enabled", true);            // Smoother scrolling
-user_pref("clipboard.autocopy", false);                                // Linux: selecting text does not copy it
-user_pref("general.autoScroll", true);                                 // Middle-click autoscroll
-user_pref("browser.tabs.closeWindowWithLastTab", false);               // Keep the window open
+user_pref("dom.security.https_only_mode", true);                 // HTTPS-Only mode
+user_pref("signon.autofillForms", false);                        // Fill in passwords only after a click
+user_pref("extensions.formautofill.addresses.enabled", false);   // No address autofill
+user_pref("extensions.formautofill.creditCards.enabled", false); // No card autofill
 ```
-
-Strict tracking protection is a built-in choice that many people use, but it can break websites. If one breaks, click the shield icon in the address bar and turn protection off for that site.
 
 ### Download checks
 
@@ -31,24 +25,25 @@ user_pref("browser.safebrowsing.downloads.remote.enabled", false);
 
 ---
 
+## Privacy
+
+Tracking protection stays at Firefox's default, Standard. uBlock Origin already blocks most trackers: on 17 popular websites, Strict on top of it blocked little more, but it also blocked Facebook, AddToAny, and OneSignal scripts. Its main gain is stronger fingerprinting protection. To use it, choose **Strict** in `about:preferences#privacy`. If a website then breaks, click the shield icon in the address bar and turn protection off for that site.
+
+DuckDuckGo is the default search engine. Pick another one in `about:preferences#search`; Firefox keeps your choice. Type `sp` or `dl` before a search to use Startpage or DuckDuckGo Lite.
+
+---
+
 ## uBlock Origin
 
 One ad blocker is enough. Several at once use more memory and break websites, and unusual extensions make your browser easier to recognize.
 
-YuzuFox enables uBlock's default lists and these four: AdGuard URL Tracking Protection, both Cookie Notices lists, and uBlock filters - Annoyances. They follow the Enhanced setup in [yokoffing's guide](https://github.com/yokoffing/filterlists#setup-examples). Two groups from that guide are left out:
+YuzuFox installs uBlock with its default lists. To change them, open uBlock's dashboard, go to **Filter lists**, and click **Apply changes**. Useful extras:
 
-- **Social Widgets** can hide share buttons, embedded posts, and comments.
-- **EasyList - Annoyances** blocks things like support chat and notifications.
+- **Cookie notices** hides cookie banners. A few websites stop working until you answer the banner.
+- **AdGuard URL Tracking Protection** removes tracking codes from links.
+- **Regions, languages** has lists for local ad networks, for example ABPVN List for Vietnamese websites.
 
-Websites can test what gets blocked, so every extra list also makes your browser a little easier to recognize.
-
-> [!IMPORTANT]
-> uBlock applies the `selectedFilterLists` from `policies.json` again at every start, so lists you enable only in its dashboard are reset. To choose lists yourself, remove the `3rdparty` block from the installed `policies.json`, or add the list's name to `selectedFilterLists`. Rerunning the installer downloads a fresh file and keeps yours as `policies.json.yuzuprev`.
-
-#### Regional lists
-Domestic websites (news, video streaming, forums in Vietnam, Germany, Russia, Japan, etc.) frequently use local advertising networks that bypass global English rules.
-
-Add the list for your language to `selectedFilterLists` in the installed `policies.json`, for example `"VIE-1"` for ABPVN List or `"DEU-0"` for EasyList Germany, then restart Firefox.
+Leave the others off unless something bothers you. Social widget and annoyance lists can hide share buttons, comments, and support chat.
 
 ---
 
@@ -60,7 +55,7 @@ Add the list for your language to `selectedFilterLists` in the installed `polici
 
 ## Video and Performance
 
-YuzuFox does not tune caches or networking. In tests with Firefox 162, the changes older versions made did not affect the Speedometer score, and turning the disk cache off, as other configurations do, made pages load about three times slower after a restart.
+In tests with Firefox 162, allowing 10 connections per server made the first load of a page with 60 files about 15% faster over HTTP/1.1. The other cache and network changes in older versions made no difference on that page or in Speedometer. Turning the disk cache off, as other configurations do, made the page load about three times slower after a restart.
 
 ### Verifying Hardware Video Decoding
 To confirm that your GPU is decoding video rather than consuming CPU:
@@ -71,7 +66,7 @@ To confirm that your GPU is decoding video rather than consuming CPU:
    - NVIDIA / AMD: `nvtop` (observe the `DEC` percentage).
 
 > [!NOTE]
-> Firefox uses hardware decoding by default, except on drivers it knows to be broken, and on Linux that includes NVIDIA. If yours works, for example with `nvidia-vaapi-driver`, add `user_pref("media.hardware-video-decoding.force-enabled", true);` to `user-overrides.js`. Remove it again if you see crashes, artifacts, or playback failures.
+> Firefox uses hardware decoding by default, except on drivers it knows to be broken, and on Linux that includes NVIDIA. If yours works, for example with `nvidia-vaapi-driver`, add `user_pref("media.hardware-video-decoding.force-enabled", true);` to your `user.js`. Remove it again if you see crashes, artifacts, or playback failures.
 
 > [!TIP]
 > **Older iGPUs (H.264 fallback)**: If your CPU spikes to 100% on YouTube because an older GPU lacks native VP9/AV1 hardware decoding, install the [enhanced-h264ify](https://addons.mozilla.org/firefox/addon/enhanced-h264ify/) extension to force YouTube to serve lightweight H.264 streams that your GPU handles natively.

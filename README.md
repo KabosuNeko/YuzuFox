@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://github.com/user-attachments/assets/cffdbb1c-2676-4df8-94fb-0369edbb86bd" alt="YuzuFox Logo" width="140" />
   <h1>YuzuFox</h1>
-  <p>A small Firefox configuration for Linux, Windows, and macOS. It removes ads, promotions, telemetry, and AI features, adds uBlock Origin, and leaves the rest of Firefox at its defaults.</p>
+  <p>A fast, clean Firefox configuration for Linux, Windows, and macOS. It removes ads, promotions, telemetry, and AI features, adds uBlock Origin, and balances privacy with websites that work.</p>
   <p>
     <a href="https://aur.archlinux.org/packages/yuzufox-git"><img src="https://img.shields.io/aur/version/yuzufox-git?color=1793d1&label=AUR&style=flat-square" alt="AUR" /></a>
     <a href="https://www.mozilla.org/firefox"><img src="https://img.shields.io/badge/Target-Firefox_Gecko-e66000?style=flat-square" alt="Firefox" /></a>
@@ -15,14 +15,20 @@
 
 - **Removes** telemetry, studies, sponsored tiles and stories, weather, widgets, sponsored suggestions, onboarding, feature promotions, and the VPN and mobile app banners.
 - **Blocks AI features** by default. Page translation stays available because it runs on your device. You can allow the others again in Firefox's settings.
-- **Installs uBlock Origin** with its default lists plus URL tracking, cookie notices, and uBlock's annoyances list. You can disable it.
-- **Keeps Firefox's defaults** for tracking protection, Safe Browsing, DNS, caches, networking, and the search engine. Tuning them made no measurable difference, broke websites, or made the browser easier to recognize.
+- **Installs uBlock Origin** with its default lists. You can change its settings or disable it.
+- **Protects privacy** with uBlock Origin, Global Privacy Control, and DuckDuckGo as the default search engine. Search suggestions and form history are off. Tracking protection stays at Standard, because Strict blocked little more in our tests and can break websites.
+- **Improves the interface**: smooth scrolling, new tabs next to the current one, middle-click scrolling, a shorter address bar, `userChrome.css` support, and more.
+- **Keeps Firefox fast**: up to 10 connections per HTTP/1.1 server. The disk cache stays on, because turning it off makes pages load again from the network after every restart.
+- **Leaves alone** Safe Browsing, certificate checks, updates, and DNS.
 
-| File | Path | Purpose |
+| | `policies.json` | `yuzu.js` |
 | :--- | :--- | :--- |
-| `policies.json` | Linux: `/etc/firefox/policies/`<br>macOS: `Firefox.app/Contents/Resources/distribution/`<br>Windows: `Program Files\Mozilla Firefox\distribution\` | Everything above |
-| `yuzu.js` | `browser/defaults/preferences/` in the Firefox folder | Four promotions that policies cannot turn off |
-| `user.js` | Your profile folder | Empty; the installers append your own `user-overrides.js` to it |
+| **Does** | Debloat, uBlock Origin, search engines | Everything else, as defaults you can change in Firefox |
+| **Linux** | `/etc/firefox/policies/` | `/etc/firefox/defaults/pref/` |
+| **macOS** | `Firefox.app/Contents/Resources/distribution/` | `Firefox.app/Contents/Resources/browser/defaults/preferences/` |
+| **Windows** | `Program Files\Mozilla Firefox\distribution\` | `Program Files\Mozilla Firefox\browser\defaults\preferences\` |
+
+Both files apply to every profile. YuzuFox does not write to your profiles.
 
 > [!NOTE]
 > Firefox shows "Your browser is being managed by your organization" in its settings. That is how it reports any `policies.json`.
@@ -55,16 +61,15 @@ bash install.sh
 ```
 
 ```bash
-bash install.sh --system-only   # policies.json + yuzu.js only (sudo)
-bash install.sh --profiles-only # user.js + user-overrides.js only (no root)
-bash install.sh --all           # Use every profile without asking
-bash install.sh --dry-run       # Print target paths without writing
-bash install.sh --uninstall     # Remove YuzuFox
+bash install.sh --dry-run     # Print target paths without writing
+bash install.sh --uninstall   # Remove YuzuFox
 ```
 
 > [!NOTE]
-> **Snap** Firefox gets `policies.json` but cannot load `yuzu.js`.
-> **Flatpak** Firefox reads neither file, so YuzuFox does not change it.
+> **Snap** Firefox is allowed to read `/etc/firefox`, but YuzuFox has not been tested with it.
+> **Flatpak** Firefox does not read that folder, so YuzuFox does not work there.
+>
+> On **macOS**, replacing `Firefox.app` with a new copy removes YuzuFox. Run the installer again afterwards.
 
 ### Windows (PowerShell)
 
@@ -75,11 +80,13 @@ irm https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main/install.ps1 -OutFi
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-`-ExecutionPolicy Bypass` allows this one run only. The flags are `-SystemOnly`, `-ProfilesOnly`, `-All`, `-DryRun`, and `-Uninstall`.
+`-ExecutionPolicy Bypass` allows this one run only. The flags are `-DryRun` and `-Uninstall`.
+
+Reinstalling Firefox with its installer deletes `policies.json`; run this script again afterwards.
 
 ### Your own preferences
 
-Put them in `user-overrides.js` in your profile folder (`about:support` shows it) and rerun the installer. It appends them to `user.js`, so they survive updates. With the AUR package, use a `user.js` in your profile instead. See [TIPS.md](TIPS.md) for examples.
+Change them in Firefox's settings or `about:config`, or put them in a `user.js` in your profile folder (`about:support` shows it). They win over `yuzu.js`. See [TIPS.md](TIPS.md) for examples.
 
 ---
 
@@ -88,25 +95,26 @@ Put them in `user-overrides.js` in your profile folder (`about:support` shows it
 Rerun the installer, or update the AUR package with `paru -Syu --devel`.
 
 > [!IMPORTANT]
-> **Coming from 162.0.2 or older?** YuzuFox used to set about 190 preferences and now sets four.
-> - Existing profiles keep DuckDuckGo as their search engine. New profiles start with Firefox's default; pick another in `about:preferences#search`.
-> - Tracking protection goes back to Standard, and HTTPS-Only mode, smooth scrolling, and interface tweaks go back to Firefox's defaults. [TIPS.md](TIPS.md#settings-older-versions-changed) shows how to keep them.
-> - Firefox had copied the old values into your profile's `prefs.js`. The installers reset the ones YuzuFox set and save the original as `prefs.js.yuzubak`.
+> **Coming from 162.0.2 or older?** YuzuFox used to set about 190 preferences and now sets about 50. HTTPS-Only mode, blocked password autofill, and a few smaller settings go back to Firefox's defaults; [TIPS.md](TIPS.md#settings-older-versions-changed) shows how to keep them. Tracking protection goes from Strict back to Standard, and pinned tabs load at startup again.
+>
+> uBlock keeps the extra lists older versions turned on. Google and Bing stay hidden until you click **Restore Default Search Engines** in `about:preferences#search`.
+>
+> YuzuFox also no longer puts a `user.js` in your profiles. The installers remove the old one and turn `user-overrides.js` into your own `user.js`. Firefox had copied the old values into `prefs.js`; the ones YuzuFox set are reset, and the original is saved as `prefs.js.yuzubak`.
 
 To uninstall:
 
 ```bash
 # Linux / macOS
-bash install.sh --uninstall --all
+bash install.sh --uninstall
 
 # Windows
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -All
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
 
 # Arch Linux package
 sudo pacman -R yuzufox-git
 ```
 
-The installers back up existing files as `.yuzubak`. Uninstalling restores `policies.json` and `yuzu.js` from those backups; to restore your own `user.js`, rename `user.js.yuzubak` back. Files that did not come from YuzuFox are left in place.
+The installers back up files they replace as `.yuzubak`, and uninstalling restores them. Files that did not come from YuzuFox are left in place.
 
 ---
 

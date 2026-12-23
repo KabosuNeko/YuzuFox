@@ -3,7 +3,7 @@
 
 What it verifies, using the Firefox release sources (no browser build needed):
 
-  1. prefs   - every pref in user.js / yuzu.js either exists in the target
+  1. prefs   - every pref in yuzu.js either exists in the target
                release's default-pref sources or is listed in
                scripts/firefox_pref_allowlist.json (prefs whose default lives in
                C++/JS modules and therefore is not in those files). Every line must
@@ -13,11 +13,12 @@ What it verifies, using the Firefox release sources (no browser build needed):
                browser.search.separatePrivateDefault.ui.enabled).
   3. policies- policies.json validates against the target's policies schema and
                every policy/property we set is actually implemented in the
-               target's Policies.sys.mjs.
+               target's Policies.sys.mjs; search engine names in Default
+               and DefaultPrivate exist in the target's search config.
   4. drift   - with --require-current-version, fails when a newer Firefox
                release exists than the newest version tag in this repo.
   5. allowlist - every entry in scripts/firefox_pref_allowlist.json is still
-                 used by user.js or yuzu.js (no stale exemptions).
+                 used by yuzu.js (no stale exemptions).
 
 Sources: hg.mozilla.org (mozilla-release, FIREFOX_<ver>_RELEASE tags) and
 product-details.mozilla.org. Requires network access.
@@ -44,6 +45,7 @@ SOURCES = {
     "StaticPrefList.yaml": "modules/libpref/init/StaticPrefList.yaml",
     "policies-schema.json": "browser/components/enterprisepolicies/schemas/policies-schema.json",
     "Policies.sys.mjs": "browser/components/enterprisepolicies/Policies.sys.mjs",
+    "search-config-v2.json": "services/settings/dumps/main/search-config-v2.json",
 }
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -160,9 +162,8 @@ def parse_prefs(text, function, layer):
 
 
 def repo_prefs():
-    """[(pref, layer, type)] for user.js and yuzu.js."""
-    return [entry for filename, function in (("user.js", "user_pref"), ("yuzu.js", "pref"))
-            for entry in parse_prefs((REPO / filename).read_text(encoding="utf-8"), function, filename)]
+    """[(pref, layer, type)] for yuzu.js."""
+    return parse_prefs((REPO / "yuzu.js").read_text(encoding="utf-8"), "pref", "yuzu.js")
 
 
 def load_allowlist():
@@ -176,7 +177,7 @@ def check_allowlist_usage(entries, allowlist):
     """Every allowlist entry must still be used by the repo, or it is stale."""
     used = {pref for pref, _layer, _kind in entries}
     for pref in sorted(set(allowlist) - used):
-        err("scripts/firefox_pref_allowlist.json: %s is not used by user.js/yuzu.js - "
+        err("scripts/firefox_pref_allowlist.json: %s is not used by yuzu.js - "
             "remove the stale allowlist entry" % pref)
 
 
@@ -327,6 +328,27 @@ def check_policies(target):
     return len(policies)
 
 
+def check_search_engines(target):
+    """SearchEngines defaults must match engine names in the release dump."""
+    config = json.loads(target["search-config-v2.json"])
+    builtin = set()
+    for record in config.get("data", []):
+        if record.get("recordType") != "engine":
+            continue
+        name = (record.get("base") or {}).get("name")
+        if name:
+            builtin.add(name)
+
+    policies = json.loads((REPO / "policies.json").read_text(encoding="utf-8"))["policies"]
+    engines = policies.get("SearchEngines", {})
+    available = builtin | {entry.get("Name") for entry in engines.get("Add", []) if entry.get("Name")}
+    for key in ("Default", "DefaultPrivate"):
+        name = engines.get(key)
+        if name and name not in available:
+            err("policies.json: SearchEngines.%s is %r, which is not an engine name in "
+                "Firefox %s" % (key, name, target["version"]))
+
+
 def check_version_drift(latest):
     tags = subprocess.run(["git", "tag", "-l"], cwd=REPO, capture_output=True, text=True).stdout.split()
     versions = []
@@ -374,6 +396,7 @@ def main():
     count = check_prefs(entries, target, dict(previous_sources, version=previous), allowlist)
     check_allowlist_usage(entries, allowlist)
     policies = check_policies(target)
+    check_search_engines(target)
 
     if args.require_current_version:
         check_version_drift(latest)
