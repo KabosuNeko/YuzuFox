@@ -8,15 +8,14 @@ pref("network.http.max-persistent-connections-per-server", 10);
 pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 pref("browser.contentblocking.report.show_mobile_app", false);
-pref("browser.vpn_promo.enabled", false);
 pref("browser.urlbar.trending.featureGate", false);
 pref("browser.urlbar.groupLabels.enabled", false);
 pref("browser.aboutConfig.showWarning", false);
 pref("sidebar.visibility", "hide-launcher");
 
 // --- Privacy ---
-// Ask websites not to sell or share your data, as Betterfox does
-pref("privacy.globalprivacycontrol.enabled", true);
+// Fingerprinting protection of Strict, without the rest of Strict
+pref("privacy.fingerprintingProtection", true);
 // Do not send what you type in the address bar to the search engine
 pref("browser.search.suggest.enabled", false);
 // Do not save what you type into forms and search boxes
@@ -28,8 +27,7 @@ pref("signon.privateBrowsingCapture.enabled", false);
 // --- Security ---
 // Do not let embedded content from other sites ask for a login
 pref("network.auth.subresource-http-auth-allow", 1);
-// Warn about servers with unsafe TLS renegotiation, and show details on certificate errors
-pref("security.ssl.treat_unsafe_negotiation_as_broken", true);
+// Show details on certificate errors
 pref("browser.xul.error_pages.expert_bad_cert", true);
 
 // --- Downloads ---
@@ -42,10 +40,9 @@ pref("browser.download.open_pdf_attachments_inline", true);
 // Allow userChrome.css and userContent.css, and the compact density option
 pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 pref("browser.compactmode.show", true);
-// Address bar: hide https:// until you click, and show the address instead of the search terms
+// Address bar: hide https:// until you click
 pref("browser.urlbar.trimHttps", true);
 pref("browser.urlbar.untrimOnUserInteraction.featureGate", true);
-pref("browser.urlbar.showSearchTerms.enabled", false);
 // Tabs: open next to the current one, keep the window when the last one closes
 pref("browser.tabs.insertAfterCurrent", true);
 pref("browser.tabs.closeWindowWithLastTab", false);
@@ -71,5 +68,3 @@ pref("general.smoothScroll.msdPhysics.regularSpringConstant", 250);
 pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
 pref("general.smoothScroll.msdPhysics.slowdownMinDeltaRatio", "2.0");
 pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
-pref("general.smoothScroll.currentVelocityWeighting", "1.0");
-pref("general.smoothScroll.stopDecelerationWeighting", "1.0");

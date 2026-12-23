@@ -16,6 +16,9 @@ Show the paths, write nothing.
 .PARAMETER Uninstall
 Remove YuzuFox instead of installing.
 
+.PARAMETER ResetPrefs
+Only remove values that older versions left in prefs.js. Does not need Administrator.
+
 .PARAMETER Yes
 Skip the uninstall confirmation. -All is the name older versions used.
 
@@ -29,6 +32,7 @@ irm https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main/install.ps1 -OutFi
 param(
     [switch]$DryRun,
     [switch]$Uninstall,
+    [switch]$ResetPrefs,
     [Alias("All")][switch]$Yes
 )
 
@@ -39,6 +43,8 @@ $ErrorActionPreference = "Stop"
 $RepoUrl      = if ($env:YUZUFOX_REPO_URL) { $env:YUZUFOX_REPO_URL } else { "https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main" }
 $PoliciesUrl  = "$RepoUrl/policies.json"
 $PrefsUrl     = "$RepoUrl/yuzu.js"
+$OldPrefsUrl  = "$RepoUrl/old-prefs.txt"
+$Stamp        = Get-Date -Format "yyyyMMdd-HHmmss"
 
 function Say     { Write-Host ":: $args" }
 function SayNote { Write-Host "    $args" }
@@ -67,10 +73,12 @@ function Test-YuzuFile([string]$Path) {
     [bool](Select-String -LiteralPath $Path -SimpleMatch -Quiet -Pattern "AUTO-GENERATED from src/user.js", "// YuzuFox", "DuckDuckGo Lite")
 }
 
-# Our own files go to .yuzuprev, so .yuzubak always holds what the user had before YuzuFox.
-function Backup-ExistingFile([string]$Dest) {
+# Our own files go to .yuzuprev-<date>, never overwritten or deleted because they may hold the
+# user's edits, so .yuzubak always holds what the user had before YuzuFox.
+function Backup-ExistingFile([string]$Dest, [string]$New) {
     if (Test-Path -LiteralPath $Dest) {
-        $bak = if (Test-YuzuFile $Dest) { "$Dest.yuzuprev" } else { "$Dest.yuzubak" }
+        if ((Get-FileHash -LiteralPath $Dest).Hash -eq (Get-FileHash -LiteralPath $New).Hash) { return }
+        $bak = if (Test-YuzuFile $Dest) { "$Dest.yuzuprev-$Stamp" } else { "$Dest.yuzubak" }
         Copy-Item -Force -LiteralPath $Dest $bak
         SayNote "[~] Existing $(Split-Path -Leaf $Dest) backed up to $bak"
     }
@@ -89,26 +97,26 @@ function Restore-SystemFile([string]$Dest) {
     else {
         Remove-Item -Force -ErrorAction SilentlyContinue $Dest, "$Dest.yuzubak"
     }
-    Remove-Item -Force -ErrorAction SilentlyContinue "$Dest.yuzuprev"
 }
 
 # Firefox copies user.js into prefs.js, where the values outlive it. Drop the ones YuzuFox set
-# (same name and value) unless they are also in user-overrides.js.
-function Reset-OldPref([string]$Dir) {
+# (same name and value, listed in $List) unless they are also in $KeepFile.
+function Reset-OldPref([string]$Dir, [string]$List, [string]$KeepFile) {
     $prefs = Join-Path $Dir "prefs.js"
     if (-not (Test-Path -LiteralPath $prefs)) { return }
     $utf8 = New-Object System.Text.UTF8Encoding $false
     $keep = @()
-    $overrides = Join-Path $Dir "user-overrides.js"
-    if (Test-Path -LiteralPath $overrides) { $keep = [IO.File]::ReadAllLines($overrides, $utf8) }
-    $old = @([IO.File]::ReadAllLines((Join-Path $Dir "user.js"), $utf8) |
+    if (Test-Path -LiteralPath $KeepFile) { $keep = [IO.File]::ReadAllLines($KeepFile, $utf8) }
+    $old = @([IO.File]::ReadAllLines($List, $utf8) |
         Where-Object { $_.StartsWith("user_pref(") -and $keep -cnotcontains $_ })
     $lines = [IO.File]::ReadAllLines($prefs, $utf8)
     $new = @($lines | Where-Object { $old -cnotcontains $_ })
     if ($new.Count -eq $lines.Count) { return }
-    Copy-Item -Force -LiteralPath $prefs "$prefs.yuzubak"
+    $bak = "$prefs.yuzubak"
+    if (Test-Path -LiteralPath $bak) { $bak = "$bak-$Stamp" }
+    Copy-Item -LiteralPath $prefs $bak
     [IO.File]::WriteAllLines($prefs, [string[]]$new, $utf8)
-    SayNote "[~] Reset old YuzuFox values in prefs.js (backup: prefs.js.yuzubak)"
+    SayNote "[~] Reset old YuzuFox values in prefs.js (backup: $bak)"
 }
 
 function Check-Elevated {
@@ -117,32 +125,44 @@ function Check-Elevated {
     $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-# YuzuFox no longer writes to profiles: take out its user.js and hand user-overrides.js back
-# as the user's own user.js.
-function Clear-OldProfile {
+function Get-ProfileDir {
     $ini = "$env:APPDATA\Mozilla\Firefox\profiles.ini"
     if (-not (Test-Path $ini)) { return }
     $relative = $true
-    $dirs = foreach ($line in Get-Content -Encoding UTF8 $ini) {
+    foreach ($line in Get-Content -Encoding UTF8 $ini) {
         if ($line -match '^\s*\[') { $relative = $true }
         elseif ($line -match '^\s*IsRelative=(.+)$') { $relative = $Matches[1].Trim() -eq '1' }
         elseif ($line -match '^\s*Path=(.+)$') {
             if ($relative) { Join-Path (Split-Path -Parent $ini) $Matches[1].Trim() } else { $Matches[1].Trim() }
         }
     }
-    foreach ($dir in $dirs) {
+}
+
+# YuzuFox no longer writes to profiles: take out its user.js and hand user-overrides.js back
+# as the user's own user.js.
+function Clear-OldProfile {
+    foreach ($dir in Get-ProfileDir) {
         $userJs = Join-Path $dir "user.js"
         if (-not (Test-Path -LiteralPath $userJs) -or -not (Test-YuzuFile $userJs)) { continue }
-        Reset-OldPref $dir
+        $overrides = Join-Path $dir "user-overrides.js"
+        Reset-OldPref $dir $userJs $overrides
         Copy-Item -Force -LiteralPath $userJs "$userJs.yuzuprev"
         Remove-Item -Force -LiteralPath $userJs
-        $overrides = Join-Path $dir "user-overrides.js"
         if (Test-Path -LiteralPath $overrides) {
             Move-Item -LiteralPath $overrides $userJs
             SayNote "[~] ${dir}: user-overrides.js is now your user.js"
         }
         else { SayNote "[~] ${dir}: removed YuzuFox's old user.js" }
     }
+}
+
+# For profiles whose old user.js is already gone. Only on request: it also resets a value the
+# user chose if an older YuzuFox set the same one.
+function Reset-AllPref {
+    $list = Join-Path $env:TEMP "yuzufox-old-prefs.txt"
+    Invoke-WebRequest -Uri $OldPrefsUrl -OutFile $list -UseBasicParsing
+    try { foreach ($dir in Get-ProfileDir) { Reset-OldPref $dir $list (Join-Path $dir "user.js") } }
+    finally { Remove-Item -Force $list -ErrorAction SilentlyContinue }
 }
 
 # --- Main ---------------------------------------------------------------
@@ -163,6 +183,12 @@ if ($DryRun) {
 }
 
 if (Get-Process firefox -ErrorAction SilentlyContinue) { Fail "Firefox is running. Please close it first." }
+if ($ResetPrefs) {
+    Clear-OldProfile
+    Reset-AllPref
+    Say "Done."
+    exit 0
+}
 if (-not (Check-Elevated)) { Fail "Administrator rights required. Run this from an Administrator PowerShell." }
 
 if ($Uninstall) {
@@ -181,9 +207,10 @@ else {
         Invoke-WebRequest -Uri $PrefsUrl    -OutFile "$tmp\yuzu.js"       -UseBasicParsing
         Say "Installing to $FirefoxDir..."
         foreach ($dest in $PoliciesDest, $PrefsDest) {
-            Backup-ExistingFile $dest
+            $new = Join-Path $tmp (Split-Path -Leaf $dest)
+            Backup-ExistingFile $dest $new
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-            Copy-Item -Force (Join-Path $tmp (Split-Path -Leaf $dest)) $dest
+            Copy-Item -Force $new $dest
         }
     }
     finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }

@@ -27,7 +27,15 @@ user_pref("browser.safebrowsing.downloads.remote.enabled", false);
 
 ## Privacy
 
-Tracking protection stays at Firefox's default, Standard. uBlock Origin already blocks most trackers: on 17 popular websites, Strict on top of it blocked little more, but it also blocked Facebook, AddToAny, and OneSignal scripts. Its main gain is stronger fingerprinting protection. To use it, choose **Strict** in `about:preferences#privacy`. If a website then breaks, click the shield icon in the address bar and turn protection off for that site.
+Tracking protection stays at Firefox's default, Standard. uBlock Origin already blocks most trackers: on 17 popular websites, Strict on top of it blocked little more, but it also blocked Facebook, AddToAny, and OneSignal scripts. Its other gain, stronger fingerprinting protection, is already on in YuzuFox: websites see a common number of CPU cores and slightly changed canvas images. If an image editor or a similar website shows wrong colors, set `privacy.fingerprintingProtection` to `false` in `about:config`.
+
+To use Strict anyway, choose **Strict** in `about:preferences#privacy`. If a website then breaks, click the shield icon in the address bar and turn protection off for that site.
+
+Global Privacy Control asks websites not to sell or share your data. It is off, as in Firefox's default, because websites can see it and few honor it. To send it:
+
+```js
+user_pref("privacy.globalprivacycontrol.enabled", true);
+```
 
 DuckDuckGo is the default search engine. Pick another one in `about:preferences#search`; Firefox keeps your choice. Type `sp` or `dl` before a search to use Startpage or DuckDuckGo Lite.
 

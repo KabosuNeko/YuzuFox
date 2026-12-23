@@ -4,14 +4,11 @@
 #
 # Supported platforms:
 #   Linux  (distro packages and Snap)
-#   macOS  (Firefox.app in /Applications)
 #   Windows is NOT covered here — use install.ps1 instead.
 #
 # Paths:
-#   Linux  /etc/firefox/policies/policies.json
-#          /etc/firefox/defaults/pref/yuzu.js
-#   macOS  /Applications/Firefox.app/Contents/Resources/distribution/policies.json
-#          /Applications/Firefox.app/Contents/Resources/browser/defaults/preferences/yuzu.js
+#   /etc/firefox/policies/policies.json
+#   /etc/firefox/defaults/pref/yuzu.js
 #
 # Your own prefs go in <profile>/user.js, which YuzuFox does not touch. A user.js
 # from an older YuzuFox is removed.
@@ -20,6 +17,7 @@
 #   ./install.sh               install or update
 #   ./install.sh --dry-run     preview without writing anything
 #   ./install.sh --uninstall   remove YuzuFox (add --yes to skip the question)
+#   ./install.sh --reset-prefs only remove values that older versions left in prefs.js
 
 set -euo pipefail
 
@@ -27,6 +25,8 @@ set -euo pipefail
 REPO_URL="${YUZUFOX_REPO_URL:-https://raw.githubusercontent.com/KabosuNeko/YuzuFox/main}"
 POLICIES_URL="$REPO_URL/policies.json"
 PREFS_URL="$REPO_URL/yuzu.js"
+OLD_PREFS_URL="$REPO_URL/old-prefs.txt"
+STAMP=$(date +%Y%m%d-%H%M%S)
 
 say() { echo ":: $*"; }
 say_note() { echo "    $*"; }
@@ -40,18 +40,20 @@ cleanup() {
 trap cleanup EXIT
 
 usage() {
-    sed -n '2,22p' "$0" 2>/dev/null | grep -v '^#!' | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "$0" 2>/dev/null | grep -v '^#!' | sed 's/^# \{0,1\}//'
     exit 0
 }
 
 # --- Flags -------------------------------------------------------------------
 DRY_RUN=0
 UNINSTALL=0
+RESET_PREFS=0
 YES=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1 ;;
         --uninstall) UNINSTALL=1 ;;
+        --reset-prefs) RESET_PREFS=1 ;;
         --yes|--all) YES=1 ;;   # --all: name used by older versions
         --system-only) ;;       # what every install does now
         -h|--help) usage ;;
@@ -60,36 +62,14 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# --- Detect OS ---------------------------------------------------------------
-detect_os() {
-    case "$(uname -s)" in
-        Linux)  echo "linux" ;;
-        Darwin) echo "macos" ;;
-        *)      echo "unsupported" ;;
-    esac
-}
+if [ "$(uname -s)" != "Linux" ]; then
+    die "This script supports Linux only. On Windows use install.ps1."
+fi
 
-OS="$(detect_os)"
-[ "$OS" = "unsupported" ] && {
-    echo "!!! Error: unsupported OS '$(uname -s)'." >&2
-    echo "    YuzuFox supports Linux and macOS here." >&2
-    echo "    On Windows use install.ps1 instead." >&2
-    exit 1
-}
-
-case "$OS" in
-    linux)
-        # Firefox reads this folder after its own, and updates do not touch it.
-        PREFS_DEST="/etc/firefox/defaults/pref/yuzu.js"
-        # Firefox derives this from its application name, so ESR reads it too.
-        POLICIES_DEST="/etc/firefox/policies/policies.json"
-        ;;
-    macos)
-        APP_DIR="/Applications/Firefox.app"
-        POLICIES_DEST="$APP_DIR/Contents/Resources/distribution/policies.json"
-        PREFS_DEST="$APP_DIR/Contents/Resources/browser/defaults/preferences/yuzu.js"
-        ;;
-esac
+# Firefox reads this folder after its own, and updates do not touch it.
+PREFS_DEST="/etc/firefox/defaults/pref/yuzu.js"
+# Firefox derives this from its application name, so ESR reads it too.
+POLICIES_DEST="/etc/firefox/policies/policies.json"
 
 # --- Prerequisites ------------------------------------------------------------
 for cmd in curl pgrep; do
@@ -100,10 +80,6 @@ if [ "$DRY_RUN" != "1" ]; then
     command -v sudo &>/dev/null || die "'sudo' is required."
 fi
 
-if [ "$OS" = "macos" ] && [ ! -d "/Applications/Firefox.app" ]; then
-    die "/Applications/Firefox.app not found. Firefox must be installed first."
-fi
-
 # Firefox profile locations; every one that exists is used.
 MOZ_DIRS=(
   "$HOME/.mozilla/firefox"
@@ -111,7 +87,6 @@ MOZ_DIRS=(
   "$HOME/snap/firefox/common/.mozilla/firefox"
   "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
   "$HOME/.var/app/org.mozilla.firefox/config/mozilla/firefox"
-  "$HOME/Library/Application Support/Firefox"
 )
 PROFILES_INI_CANDIDATES=(
   "${MOZ_DIRS[0]}/profiles.ini"
@@ -119,7 +94,6 @@ PROFILES_INI_CANDIDATES=(
   "${MOZ_DIRS[2]}/profiles.ini"
   "${MOZ_DIRS[3]}/profiles.ini"
   "${MOZ_DIRS[4]}/profiles.ini"
-  "${MOZ_DIRS[5]}/profiles.ini"
 )
 
 # -----------------------------------------------------------------------------
@@ -159,13 +133,15 @@ add_profile() { PROFILE_NAME+=("$1"); PROFILE_PATH+=("$2"); }
 
 # --- System-wide actions ------------------------------------------------------
 # Text found in YuzuFox's user.js, yuzu.js and policies.json (since August 2026). Our own files
-# go to .yuzuprev, so .yuzubak always holds what the user had before YuzuFox.
+# go to .yuzuprev-<date>, never overwritten or deleted because they may hold the user's edits,
+# so .yuzubak always holds what the user had before YuzuFox.
 YUZU_MARKER='AUTO-GENERATED from src/user.js|// YuzuFox|DuckDuckGo Lite'
 
 backup_system_file() {
-  local dest="$1" bak="$1.yuzubak"
+  local dest="$1" new="$2" bak="$1.yuzubak"
   if sudo test -f "$dest"; then
-    if sudo grep -qsE "$YUZU_MARKER" "$dest"; then bak="$dest.yuzuprev"; fi
+    sudo cmp -s "$new" "$dest" && return 0
+    if sudo grep -qsE "$YUZU_MARKER" "$dest"; then bak="$dest.yuzuprev-$STAMP"; fi
     sudo cp -f "$dest" "$bak"
     say_note "[~] Existing $(basename "$dest") backed up to $bak"
   fi
@@ -185,7 +161,6 @@ restore_system_file() {
     sudo rm -f "$dest"
     sudo rm -f "$dest.yuzubak"
   fi
-  sudo rm -f "$dest.yuzuprev"
 }
 
 # Older installers wrote yuzu.js into the Firefox folder, and the ESR policy where Firefox
@@ -202,7 +177,6 @@ LEGACY_FILES=(
 
 remove_legacy_files() {
   local f
-  [ "$OS" = "linux" ] || return 0
   for f in "${LEGACY_FILES[@]}"; do
     if sudo grep -qsE "$YUZU_MARKER" "$f"; then
       restore_system_file "$f"
@@ -217,11 +191,11 @@ install_system() {
   curl -fsSL "$POLICIES_URL" -o "$SYSTEM_TMP/policies.json" || die "Failed to download policies.json"
   curl -fsSL "$PREFS_URL" -o "$SYSTEM_TMP/yuzu.js" || die "Failed to download yuzu.js"
 
-  say "Installing [$OS] (requires sudo)..."
-  backup_system_file "$POLICIES_DEST"
+  say "Installing (requires sudo)..."
+  backup_system_file "$POLICIES_DEST" "$SYSTEM_TMP/policies.json"
   sudo mkdir -p "$(dirname "$POLICIES_DEST")"
   sudo cp -f "$SYSTEM_TMP/policies.json" "$POLICIES_DEST"
-  backup_system_file "$PREFS_DEST"
+  backup_system_file "$PREFS_DEST" "$SYSTEM_TMP/yuzu.js"
   sudo mkdir -p "$(dirname "$PREFS_DEST")"
   sudo cp -f "$SYSTEM_TMP/yuzu.js" "$PREFS_DEST"
   # mktemp and a strict umask would leave these unreadable for other users
@@ -238,18 +212,20 @@ uninstall_system() {
 
 # --- Profiles used by older versions ------------------------------------------
 # Firefox copies user.js into prefs.js, where the values outlive it. Drop the ones YuzuFox set
-# (same name and value) unless they are also in the file given as $2.
+# (same name and value, listed in $2) unless they are also in the file given as $3.
 reset_old_prefs() {
-  local dir="$1" keep="$2" tmp
+  local dir="$1" list="$2" keep="$3" tmp bak
   [ -f "$dir/prefs.js" ] || return 0
   tmp=$(mktemp "$dir/prefs.js.XXXXXX")
   awk 'FILENAME == ARGV[1] { if (/^user_pref\(/) old[$0]; next }
        FILENAME == ARGV[2] { delete old[$0]; next }
-       !($0 in old)' "$dir/user.js" "$keep" "$dir/prefs.js" > "$tmp"
+       !($0 in old)' "$list" "$keep" "$dir/prefs.js" > "$tmp"
   if ! cmp -s "$tmp" "$dir/prefs.js"; then
-    cp -pf "$dir/prefs.js" "$dir/prefs.js.yuzubak"
+    bak="$dir/prefs.js.yuzubak"
+    [ -e "$bak" ] && bak="$bak-$STAMP"
+    cp -p "$dir/prefs.js" "$bak"
     cat "$tmp" > "$dir/prefs.js"
-    say_note "[~] Reset old YuzuFox values in prefs.js (backup: prefs.js.yuzubak)"
+    say_note "[~] Reset old YuzuFox values in prefs.js (backup: $bak)"
   fi
   rm -f "$tmp"
 }
@@ -263,7 +239,7 @@ clean_profiles() {
     grep -qsE "$YUZU_MARKER" "$p/user.js" || continue
     keep=/dev/null
     [ -f "$p/user-overrides.js" ] && keep="$p/user-overrides.js"
-    reset_old_prefs "$p" "$keep"
+    reset_old_prefs "$p" "$p/user.js" "$keep"
     cp -f "$p/user.js" "$p/user.js.yuzuprev"
     rm -f "$p/user.js"
     if [ -f "$p/user-overrides.js" ]; then
@@ -275,11 +251,25 @@ clean_profiles() {
   done
 }
 
+# For profiles whose old user.js is already gone. Only on request: it also resets a value the
+# user chose if an older YuzuFox set the same one.
+reset_all_prefs() {
+  local p keep
+  read_profiles || die "No Firefox profile found."
+  SYSTEM_TMP=$(mktemp -d)
+  curl -fsSL "$OLD_PREFS_URL" -o "$SYSTEM_TMP/old-prefs.txt" || die "Failed to download old-prefs.txt"
+  for p in "${PROFILE_PATH[@]}"; do
+    keep=/dev/null
+    [ -f "$p/user.js" ] && keep="$p/user.js"
+    reset_old_prefs "$p" "$SYSTEM_TMP/old-prefs.txt" "$keep"
+  done
+}
+
 # --- Main ---------------------------------------------------------------------
 if [ "$DRY_RUN" = "1" ]; then
   ACTION="install"
   [ "$UNINSTALL" = "1" ] && ACTION="restore or remove"
-  say "[DRY-RUN] [$OS] Would $ACTION:"
+  say "[DRY-RUN] Would $ACTION:"
   say_note "$POLICIES_DEST"
   say_note "$PREFS_DEST"
   exit 0
@@ -287,6 +277,13 @@ fi
 
 if pgrep -x firefox &>/dev/null || pgrep -x firefox-esr &>/dev/null; then
   die "Firefox is running. Please close it first."
+fi
+
+if [ "$RESET_PREFS" = "1" ]; then
+  clean_profiles
+  reset_all_prefs
+  say "Done."
+  exit 0
 fi
 
 if [ "$UNINSTALL" = "1" ]; then

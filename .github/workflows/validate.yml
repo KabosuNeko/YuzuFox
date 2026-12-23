@@ -6,6 +6,7 @@ on:
     paths:
       - 'policies.json'
       - 'yuzu.js'
+      - 'old-prefs.txt'
       - 'install.sh'
       - 'install.ps1'
       - 'scripts/**'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'policies.json'
       - 'yuzu.js'
+      - 'old-prefs.txt'
       - 'install.sh'
       - 'install.ps1'
       - 'scripts/**'
@@ -101,39 +103,10 @@ jobs:
           #!/usr/bin/env bash
           # Redirects system-wide writes into FAKE_ROOT so the CI job stays non-destructive.
           set -euo pipefail
-          FAKE_ROOT="${FAKE_ROOT:-$(mktemp -d)}"
-          args=("$@")
-          if [ "${args[0]}" = "mkdir" ] && [ "${args[1]}" = "-p" ]; then
-            mkdir -p "$FAKE_ROOT${args[2]}"
-            exit 0
-          fi
-          if [ "${args[0]}" = "test" ] && [ "${args[1]}" = "-f" ]; then
-            [ -f "$FAKE_ROOT${args[2]}" ]
-            exit $?
-          fi
-          if [ "${args[0]}" = "grep" ]; then
-            exec grep "${args[1]}" "${args[2]}" "$FAKE_ROOT${args[3]}"
-          fi
-          if [ "${args[0]}" = "cp" ] && [ "${args[1]}" = "-f" ]; then
-            mkdir -p "$(dirname "$FAKE_ROOT${args[3]}")"
-            src="${args[2]}"
-            if [ -f "$FAKE_ROOT$src" ]; then src="$FAKE_ROOT$src"; fi
-            cp -f "$src" "$FAKE_ROOT${args[3]}"
-            exit 0
-          fi
-          if [ "${args[0]}" = "mv" ] && [ "${args[1]}" = "-f" ]; then
-            mkdir -p "$(dirname "$FAKE_ROOT${args[3]}")"
-            mv -f "$FAKE_ROOT${args[2]}" "$FAKE_ROOT${args[3]}"
-            exit 0
-          fi
-          if [ "${args[0]}" = "rm" ] && [ "${args[1]}" = "-f" ]; then
-            rm -f "$FAKE_ROOT${args[2]}"
-            exit 0
-          fi
-          if [ "${args[0]}" = "chmod" ]; then
-            for f in "${args[@]:2}"; do chmod "${args[1]}" "$FAKE_ROOT$f"; done
-            exit 0
-          fi
+          args=()
+          for a in "$@"; do
+            case "$a" in /etc/*|/usr/*|/opt/*) args+=("$FAKE_ROOT$a") ;; *) args+=("$a") ;; esac
+          done
           exec "${args[@]}"
           EOF
           cat > "$FAKE_BIN/pgrep" <<'EOF'
@@ -164,11 +137,28 @@ jobs:
           grep -q "old.gone" "$RUNNER_TEMP/dotfiles-user.js" || { echo "wrote through the symlink"; exit 1; }
           [ ! -L "$T/user.js" ] && grep -qx 'user_pref("mine.too", true);' "$T/user.js" || { echo "user-overrides.js did not become user.js"; exit 1; }
           grep -qx "existing default user.js" "$D/user.js" || { echo "user's own user.js was changed"; exit 1; }
-      - name: Update keeps the original backup
+      - name: Updates keep the original backup and the user's edits
         run: |
+          P="$FAKE_ROOT/etc/firefox/policies/policies.json"
+          echo '// my edit' >> "$P"
           ./install.sh
+          echo '// YuzuFox, another version' > "$P"
+          sleep 1
+          ./install.sh
+          ./install.sh
+          cmp policies.json "$P"
+          grep -qx '// my edit' "$P".yuzuprev-* || { echo "the user's edit was lost"; exit 1; }
+          [ "$(ls "$P".yuzuprev-* | wc -l)" = 2 ] || { echo "an update without changes made a backup"; exit 1; }
           grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json.yuzubak" || { echo "original backup was overwritten"; exit 1; }
           grep -qx 'user_pref("mine.too", true);' "$HOME/.mozilla/firefox/Profiles/test/user.js"
+      - name: Reset old values when the old user.js is gone
+        run: |
+          D="$HOME/.mozilla/firefox/Profiles/default"
+          { sed -n '1p;$p' old-prefs.txt; echo 'user_pref("mine", 1);'; } > "$D/prefs.js"
+          sed -n '$p' old-prefs.txt >> "$D/user.js"
+          ./install.sh --reset-prefs
+          { sed -n '$p' old-prefs.txt; echo 'user_pref("mine", 1);'; } | cmp - "$D/prefs.js"
+          [ "$(wc -l < "$D/prefs.js.yuzubak")" = 3 ] || { echo "prefs.js was not backed up"; exit 1; }
       - name: Uninstall restores the original files, twice
         run: |
           for _ in 1 2; do
@@ -257,10 +247,27 @@ jobs:
           if (-not (Test-Path "$t\prefs.js.yuzubak")) { throw "prefs.js was not backed up" }
           if ((Get-Content "$t\user.js") -ne 'user_pref("mine.too", true);') { throw "user-overrides.js did not become user.js" }
           if ((Get-Content "$env:APPDATA\Mozilla\Firefox\Profiles\default\user.js") -ne "existing default user.js") { throw "user's own user.js was changed" }
-      - name: Update keeps the original backup, uninstall restores it
+      - name: Updates keep backups and edits, uninstall restores the original
         run: |
           $ff = "$env:ProgramFiles\Mozilla Firefox"
+          $p = "$ff\distribution\policies.json"
+          Add-Content -Path $p -Value "// my edit" -Encoding ASCII
           .\install.ps1
+          "// YuzuFox, another version" | Set-Content -Path $p -Encoding ASCII
+          Start-Sleep 1
+          .\install.ps1
+          .\install.ps1
+          if (-not (Select-String -Path "$p.yuzuprev-*" -SimpleMatch "// my edit" -Quiet)) { throw "the user's edit was lost" }
+          if (@(Get-ChildItem "$p.yuzuprev-*").Count -ne 2) { throw "an update without changes made a backup" }
+          $d = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
+          $old = Get-Content old-prefs.txt
+          $old[0], $old[-1], 'user_pref("mine", 1);' | Set-Content -Path "$d\prefs.js" -Encoding ASCII
+          Copy-Item "$d\user.js" "$d\user.js.saved"
+          Add-Content -Path "$d\user.js" -Value $old[-1] -Encoding ASCII
+          .\install.ps1 -ResetPrefs
+          Move-Item -Force "$d\user.js.saved" "$d\user.js"
+          $got = (Get-Content "$d\prefs.js") -join "|"
+          if ($got -ne ($old[-1] + '|user_pref("mine", 1);')) { throw "unexpected prefs.js after -ResetPrefs: $got" }
           .\install.ps1 -Uninstall -Yes
           if ((Get-Content "$ff\distribution\policies.json") -ne "old policies") { throw "original policies.json was not restored" }
           if (Test-Path "$ff\browser\defaults\preferences\yuzu.js") { throw "yuzu.js is still installed" }
