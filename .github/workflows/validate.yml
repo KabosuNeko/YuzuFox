@@ -9,9 +9,7 @@ on:
       - 'user.js'
       - 'install.sh'
       - 'install.ps1'
-      - 'build.py'
       - 'scripts/**'
-      - 'src/user.js/**'
       - '.github/workflows/validate.yml'
   pull_request:
     paths:
@@ -20,9 +18,7 @@ on:
       - 'user.js'
       - 'install.sh'
       - 'install.ps1'
-      - 'build.py'
       - 'scripts/**'
-      - 'src/user.js/**'
       - '.github/workflows/validate.yml'
   schedule:
     # Weekly drift check: fails when a newer Firefox release exists than the
@@ -74,22 +70,6 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
           shellcheck install.sh
-
-  validate-no-pref-dup:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: No pref duplicated between yuzu.js and user.js
-        run: |
-          DUPES=$(comm -12 \
-            <(grep -oP '^\s*(pref|user_pref)\("\K[^"]+' yuzu.js | sort -u) \
-            <(grep -oP '^\s*(pref|user_pref)\("\K[^"]+' user.js | sort -u))
-          if [ -n "$DUPES" ]; then
-            echo "Duplicate prefs found between yuzu.js and user.js:"
-            echo "$DUPES"
-            exit 1
-          fi
-          echo "No preference duplication."
 
   smoke-test-install-sh:
     runs-on: ubuntu-latest
@@ -180,6 +160,14 @@ jobs:
           grep -qx "existing default user.js" "$P/user.js.yuzubak" || { echo "original backup was overwritten"; exit 1; }
           grep -q "yuzufox.test" "$P/user.js" || { echo "user-overrides.js was not applied"; exit 1; }
           cmp user.js "$HOME/.mozilla/firefox/Profiles/test/user.js"
+      - name: Update resets values an older YuzuFox left in prefs.js
+        run: |
+          P="$HOME/.mozilla/firefox/Profiles/default"
+          printf '%s\n' '// YuzuFox' 'user_pref("old.gone", true);' 'user_pref("old.changed", 1);' 'user_pref("yuzufox.test", true);' > "$P/user.js"
+          printf '%s\n' 'user_pref("old.gone", true);' 'user_pref("old.changed", 2);' 'user_pref("yuzufox.test", true);' 'user_pref("mine", "x");' > "$P/prefs.js"
+          ./install.sh --all
+          printf '%s\n' 'user_pref("old.changed", 2);' 'user_pref("yuzufox.test", true);' 'user_pref("mine", "x");' | cmp - "$P/prefs.js"
+          grep -q "old.gone" "$P/prefs.js.yuzubak" || { echo "prefs.js was not backed up"; exit 1; }
       - name: A symlinked user.js is replaced, not written through
         run: |
           P="$HOME/.mozilla/firefox/Profiles/test"
@@ -205,12 +193,10 @@ jobs:
           grep -qx "my own user.js" "$P/user.js" || { echo "user's own user.js was removed"; exit 1; }
           grep -qx "old policies" "$FAKE_ROOT/etc/firefox/policies/policies.json" || { echo "admin's own policies.json was removed"; exit 1; }
 
-  validate-build-sync:
+  validate-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Check generated files are in sync
-        run: python3 build.py --check
       - name: Self-check the config parsers
         run: python3 scripts/test_checks.py
 
@@ -288,6 +274,15 @@ jobs:
           .\install.ps1 -ProfilesOnly -All
           if ((Get-Content "$p\user.js.yuzubak") -ne "existing default user.js") { throw "original backup was overwritten" }
           if (-not (Select-String -Path "$p\user.js" -SimpleMatch "yuzufox.test" -Quiet)) { throw "user-overrides.js was not applied" }
+      - name: Update resets values an older YuzuFox left in prefs.js
+        run: |
+          $p = "$env:APPDATA\Mozilla\Firefox\Profiles\default"
+          '// YuzuFox', 'user_pref("old.gone", true);', 'user_pref("old.changed", 1);', 'user_pref("yuzufox.test", true);' | Set-Content -Path "$p\user.js" -Encoding ASCII
+          'user_pref("old.gone", true);', 'user_pref("old.changed", 2);', 'user_pref("yuzufox.test", true);', 'user_pref("mine", "x");' | Set-Content -Path "$p\prefs.js" -Encoding ASCII
+          .\install.ps1 -ProfilesOnly -All
+          $got = (Get-Content "$p\prefs.js") -join "|"
+          if ($got -ne 'user_pref("old.changed", 2);|user_pref("yuzufox.test", true);|user_pref("mine", "x");') { throw "unexpected prefs.js: $got" }
+          if (-not (Test-Path "$p\prefs.js.yuzubak")) { throw "prefs.js was not backed up" }
       - name: Uninstall user.js with install.ps1 -ProfilesOnly -Uninstall -All
         run: |
           .\install.ps1 -ProfilesOnly -Uninstall -All

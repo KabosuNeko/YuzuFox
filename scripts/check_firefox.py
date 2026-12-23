@@ -13,8 +13,7 @@ What it verifies, using the Firefox release sources (no browser build needed):
                browser.search.separatePrivateDefault.ui.enabled).
   3. policies- policies.json validates against the target's policies schema and
                every policy/property we set is actually implemented in the
-               target's Policies.sys.mjs; search engine names in Default,
-               DefaultPrivate, and Remove exist in the target's search config.
+               target's Policies.sys.mjs.
   4. drift   - with --require-current-version, fails when a newer Firefox
                release exists than the newest version tag in this repo.
   5. allowlist - every entry in scripts/firefox_pref_allowlist.json is still
@@ -45,7 +44,6 @@ SOURCES = {
     "StaticPrefList.yaml": "modules/libpref/init/StaticPrefList.yaml",
     "policies-schema.json": "browser/components/enterprisepolicies/schemas/policies-schema.json",
     "Policies.sys.mjs": "browser/components/enterprisepolicies/Policies.sys.mjs",
-    "search-config-v2.json": "services/settings/dumps/main/search-config-v2.json",
 }
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -329,31 +327,6 @@ def check_policies(target):
     return len(policies)
 
 
-def check_search_engines(target):
-    """SearchEngines defaults/removals must match engine names in the release dump."""
-    config = json.loads(target["search-config-v2.json"])
-    builtin = set()
-    for record in config.get("data", []):
-        if record.get("recordType") != "engine":
-            continue
-        name = (record.get("base") or {}).get("name")
-        if name:
-            builtin.add(name)
-
-    policies = json.loads((REPO / "policies.json").read_text(encoding="utf-8"))["policies"]
-    engines = policies.get("SearchEngines", {})
-    available = builtin | {entry.get("Name") for entry in engines.get("Add", []) if entry.get("Name")}
-    for key in ("Default", "DefaultPrivate"):
-        name = engines.get(key)
-        if name and name not in available:
-            err("policies.json: SearchEngines.%s is %r, which is not an engine name in "
-                "Firefox %s" % (key, name, target["version"]))
-    for name in engines.get("Remove", []):
-        if name not in builtin:
-            err("policies.json: SearchEngines.Remove entry %r is not an engine name in "
-                "Firefox %s" % (name, target["version"]))
-
-
 def check_version_drift(latest):
     tags = subprocess.run(["git", "tag", "-l"], cwd=REPO, capture_output=True, text=True).stdout.split()
     versions = []
@@ -401,7 +374,6 @@ def main():
     count = check_prefs(entries, target, dict(previous_sources, version=previous), allowlist)
     check_allowlist_usage(entries, allowlist)
     policies = check_policies(target)
-    check_search_engines(target)
 
     if args.require_current_version:
         check_version_drift(latest)

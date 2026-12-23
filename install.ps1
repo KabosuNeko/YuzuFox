@@ -108,6 +108,25 @@ function Restore-SystemFile([string]$Dest) {
     Remove-Item -Force -ErrorAction SilentlyContinue "$Dest.yuzuprev"
 }
 
+# Firefox copies user.js into prefs.js, where the values outlive it. Drop the ones YuzuFox set
+# (same name and value) unless they are also in user-overrides.js.
+function Reset-OldPref([string]$Dir) {
+    $prefs = Join-Path $Dir "prefs.js"
+    if (-not (Test-Path -LiteralPath $prefs)) { return }
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    $keep = @()
+    $overrides = Join-Path $Dir "user-overrides.js"
+    if (Test-Path -LiteralPath $overrides) { $keep = [IO.File]::ReadAllLines($overrides, $utf8) }
+    $old = @([IO.File]::ReadAllLines((Join-Path $Dir "user.js"), $utf8) |
+        Where-Object { $_.StartsWith("user_pref(") -and $keep -cnotcontains $_ })
+    $lines = [IO.File]::ReadAllLines($prefs, $utf8)
+    $new = @($lines | Where-Object { $old -cnotcontains $_ })
+    if ($new.Count -eq $lines.Count) { return }
+    Copy-Item -Force -LiteralPath $prefs "$prefs.yuzubak"
+    [IO.File]::WriteAllLines($prefs, [string[]]$new, $utf8)
+    SayNote "[~] Reset old YuzuFox values in prefs.js (backup: prefs.js.yuzubak)"
+}
+
 function Check-Elevated {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = [Security.Principal.WindowsPrincipal]$identity
@@ -117,6 +136,11 @@ function Check-Elevated {
 # ==========================================================================
 #   SYSTEM-WIDE
 # ==========================================================================
+if (-not $DryRun -and (Get-Process firefox -ErrorAction SilentlyContinue)) {
+    Write-Host "!!! Error: Firefox is running. Please close it first." -ForegroundColor Red
+    exit 1
+}
+
 $DryAction = if ($Uninstall) { "restore or remove" } else { "install" }
 
 if ($Mode -ne "profiles") {
@@ -201,7 +225,7 @@ if ($Mode -ne "profiles") {
                     Copy-Item -Force "$tmp\policies.json" $PoliciesDest
                     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PrefsDest) | Out-Null
                     Copy-Item -Force "$tmp\yuzu.js" $PrefsDest
-                    SayNote "System settings installed. DNS is left to the system resolver."
+                    SayNote "System settings installed."
                 }
                 finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
             }
@@ -213,13 +237,6 @@ if ($Mode -ne "profiles") {
 #   PER-PROFILE  user.js
 # ==========================================================================
 if ($Mode -ne "system") {
-    # Firefox reads user.js only at startup - writing is safe while it runs.
-    if (-not $DryRun -and -not $Uninstall) {
-        if (Get-Process firefox -ErrorAction SilentlyContinue) {
-            Write-Host "!! Warning: Firefox is running - user.js takes effect after restart." -ForegroundColor Yellow
-        }
-    }
-
     $profilesIni = "$env:APPDATA\Mozilla\Firefox\profiles.ini"
     if (-not (Test-Path $profilesIni)) {
         if ($Mode -eq "profiles") {
@@ -304,7 +321,7 @@ if ($Mode -ne "system") {
                 foreach ($i in $Selected) {
                     $f = Join-Path $Profiles[$i].Path "user.js"
                     if ((Test-Path $f) -and -not (Test-YuzuFile $f)) { SayNote "[!] Kept ${f}: it is not a YuzuFox file" }
-                    elseif (Test-Path $f) { Remove-Item -Force $f; SayNote "[+] Removed $f" }
+                    elseif (Test-Path $f) { Reset-OldPref $Profiles[$i].Path; Remove-Item -Force $f; SayNote "[+] Removed $f" }
                     else               { SayNote "[~] No user.js in $($Profiles[$i].Path)" }
                 }
                 Say "Done. Restart Firefox to apply."
@@ -330,6 +347,7 @@ if ($Mode -ne "system") {
                         }
                         $dest = Join-Path $p.Path "user.js"
 
+                        if ((Test-Path -LiteralPath $dest) -and (Test-YuzuFile $dest)) { Reset-OldPref $p.Path }
                         Backup-ExistingFile $dest
                         # Copy-Item could write through a symlink, into the dotfiles it points at
                         Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $dest

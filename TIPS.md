@@ -1,169 +1,66 @@
-# Tips & Technical Rationale
+# Tips
 
-This document explains the technical choices in YuzuFox, how to customize specific behaviors, and how to troubleshoot common issues.
-
-> [!IMPORTANT]
-> Put your own preferences in `user-overrides.js` in your profile folder, then rerun the installer. It appends them to `user.js`. Anything written directly into `user.js` is replaced by the next update. With the AUR package, which does not manage your profile, use the profile's `user.js` instead.
+Put your own preferences in `user-overrides.js` in your profile folder, then rerun the installer. With the AUR package, which does not manage your profile, use the profile's `user.js` instead. `about:support` shows the profile folder.
 
 ---
 
-## DNS and DoH
+## Settings Older Versions Changed
 
-YuzuFox leaves DNS resolution to the operating system: `policies.json` sets `network.trr.mode` to `5` by default, without locking it. Your system resolver (`systemd-resolved`, `unbound`, Pi-hole, local DNS daemon) handles lookups.
-
-If you prefer DoH managed directly inside Firefox, add these lines to `user-overrides.js` or configure via `about:preferences#privacy`:
+YuzuFox 162.0.2 and older set these. Add the ones you want to keep:
 
 ```js
-user_pref("network.trr.mode", 3);                     // 3 = DoH only, no fallback to plaintext
-user_pref("network.trr.uri", "https://dns.quad9.net/dns-query");
-user_pref("network.trr.resolvers", '[{"name":"Quad9","url":"https://dns.quad9.net/dns-query"}]');
+user_pref("browser.contentblocking.category", "strict");               // Tracking protection: Strict
+user_pref("dom.security.https_only_mode", true);                       // HTTPS-Only mode
+user_pref("signon.autofillForms", false);                              // Fill in passwords only after a click
+user_pref("browser.search.suggest.enabled", false);                    // No search suggestions
+user_pref("general.smoothScroll.msdPhysics.enabled", true);            // Smoother scrolling
+user_pref("clipboard.autocopy", false);                                // Linux: selecting text does not copy it
+user_pref("general.autoScroll", true);                                 // Middle-click autoscroll
+user_pref("browser.tabs.closeWindowWithLastTab", false);               // Keep the window open
 ```
 
-Values for `network.trr.mode`:
-- `0`: Firefox default (Mozilla may enable DoH by region)
-- `2`: DoH first with system fallback
-- `3`: Strict DoH only (no plaintext fallback)
-- `5`: DoH explicitly disabled (YuzuFox default)
+Strict tracking protection is a built-in choice that many people use, but it can break websites. If one breaks, click the shield icon in the address bar and turn protection off for that site.
 
----
+### Download checks
 
-## Safe Browsing
+When a downloaded program is not on Firefox's local lists, Firefox sends its URL, name, size, and hash to Google Safe Browsing. Older versions of YuzuFox turned that off. Doing so is a trade: Google learns less about your downloads, and Firefox no longer warns about new or unknown malware. Phishing and malware protection for websites is not affected.
 
-Core Safe Browsing (local hash matching for malware and phishing domains) is active at Firefox defaults. Firefox downloads 32-bit hash prefix lists and matches URLs locally on your machine—full URLs are never sent to Google.
-
-YuzuFox disables only **remote binary reputation checks**:
 ```js
 user_pref("browser.safebrowsing.downloads.remote.enabled", false);
 ```
-This prevents Firefox from sending download metadata (filename, size, URL) to Google servers when downloading executables.
-
-If you want remote executable analysis re-enabled:
-```js
-user_pref("browser.safebrowsing.downloads.remote.enabled", true);
-```
 
 ---
 
-## Search Engines
+## uBlock Origin
 
-DuckDuckGo is configured as the default search engine in `policies.json`. Two more engines with quick-search aliases are included:
+One ad blocker is enough. Several at once use more memory and break websites, and unusual extensions make your browser easier to recognize.
 
-| Engine | Alias | Description |
-| :--- | :--- | :--- |
-| DuckDuckGo | *(default)* | Default private search |
-| Startpage | `sp` | Google search results without user tracking |
-| DuckDuckGo Lite | `dl` | Minimal, text-only DuckDuckGo interface |
+YuzuFox enables uBlock's default lists and these four: AdGuard URL Tracking Protection, both Cookie Notices lists, and uBlock filters - Annoyances. They follow the Enhanced setup in [yokoffing's guide](https://github.com/yokoffing/filterlists#setup-examples). Two groups from that guide are left out:
 
-Usage in URL bar: type `sp Arch Linux wiki` to search Startpage directly.
+- **Social Widgets** can hide share buttons, embedded posts, and comments.
+- **EasyList - Annoyances** blocks things like support chat and notifications.
 
-Google, Bing, eBay, and Perplexity are removed by `SearchEngines.Remove`. You can add any of them back from `about:preferences#search` if you need them.
+Websites can test what gets blocked, so every extra list also makes your browser a little easier to recognize.
 
----
-
-## Extensions & Fingerprinting
-
-YuzuFox installs **uBlock Origin** via enterprise policy. Adding multiple privacy extensions (e.g., CanvasBlocker, Privacy Badger, User-Agent switchers) is counter-productive:
-
-1. **Fingerprint Uniqueness**: Obscure extensions alter JavaScript prototypes or inject predictable DOM artifacts that fingerprinting scripts (CreepJS, FingerprintJS) flag immediately.
-2. **Redundancy**: Firefox native Fingerprinting Protection (FPP) and uBlock Origin already handle canvas noise, tracker script blocking, and third-party cookie isolation.
-3. **Rule Conflicts**: Multiple content blockers running concurrently increase memory usage and cause site breakage.
-
-Stick to uBlock Origin plus any tools you strictly need (e.g., password manager, vim bindings).
-
-### uBlock Origin Filter Lists
-`policies.json` uses the [filters yokoffing recommends](https://github.com/yokoffing/filterlists#recommended-filters-for-ublock-origin), the same set Betterfox links to. Websites can probe what gets blocked to guess which lists you use, so adding or removing lists makes you stand out from other Betterfox users.
+> [!IMPORTANT]
+> uBlock applies the `selectedFilterLists` from `policies.json` again at every start, so lists you enable only in its dashboard are reset. To choose lists yourself, remove the `3rdparty` block from the installed `policies.json`, or add the list's name to `selectedFilterLists`. Rerunning the installer downloads a fresh file and keeps yours as `policies.json.yuzuprev`.
 
 #### Regional lists
 Domestic websites (news, video streaming, forums in Vietnam, Germany, Russia, Japan, etc.) frequently use local advertising networks that bypass global English rules.
 
-Enable your region-specific filters directly in uBlock Origin:
-1. Click the **uBlock Origin** extension icon → click the **Dashboard (gears icon)**.
-2. Switch to the **Filter lists** tab.
-3. Expand the **Regions, languages** group.
-4. Check the list matching your language (e.g. `VIE: ABPVN List`, `DEU: EasyList Germany`, etc.).
-5. Click **Apply changes** at the top.
+Add the list for your language to `selectedFilterLists` in the installed `policies.json`, for example `"VIE-1"` for ABPVN List or `"DEU-0"` for EasyList Germany, then restart Firefox.
 
-> [!IMPORTANT]
-> `policies.json` enforces uBlock Origin's `selectedFilterLists`. uBlock re-applies that exact set at every start, so lists enabled only in the dashboard are reset. To keep a regional list, add its token to `selectedFilterLists` in the installed `policies.json` and restart Firefox, or remove the `adminSettings` block to let uBlock keep your own selection.
+---
 
 ## AI Features
 
-`policies.json` sets `AIControls.Default = blocked`, which disables Firefox's AI chat, link previews, Smart Window, tab-group suggestions, PDF alt text, and the AI Controls entry for on-device speech recognition. Page translation stays available because it runs on your device; Firefox downloads a language model the first time you use it. To allow another feature, add it to `AIControls` the way `Translations` is, remove any matching locked pref from `yuzu.js`, then restart Firefox. Edit the installed files: rerunning the installer downloads fresh copies and keeps yours as `.yuzuprev`.
+`AIControls` blocks AI features by default without locking them. Allow the ones you want in Firefox's settings, under AI Controls.
 
 ---
 
-## Passwords and Credential Security
+## Video and Performance
 
-YuzuFox hardens form behavior out of the box (`signon.autofillForms = false` prevents silent credential injection into hidden iframes, and `signon.formlessCapture.enabled = false` stops background credential scraping). However, **I strongly recommend avoiding Firefox's built-in password manager entirely and using a dedicated external password manager.**
-
-### Why Avoid Built-in Browser Password Storage?
-1. **Target for Info-Stealers**: Browser credential databases (`logins.json` / `key4.db`) are the primary target of generic commodity malware and info-stealers (Lumma, RedLine, Vidar). An external vault requires separate master key authentication and memory protection.
-2. **Weak Local Encryption by Default**: Unless you manually configure a strong **Primary Password** in Firefox settings, saved credentials on disk can be extracted by any process running under your user session.
-3. **Application Sandboxing & Blast Radius**: Storing your digital identity inside the same process space that parses arbitrary, untrusted web JavaScript and runs third-party extensions increases your overall attack surface.
-4. **Portability**: External managers work across multiple browsers, native desktop applications, mobile devices, and CLI environments without locking you into Firefox Sync.
-
-### Recommended Alternatives
-| Manager | Model | Best For |
-| :--- | :--- | :--- |
-| **[Bitwarden](https://bitwarden.com/)** | Cloud (or self-hosted Vaultwarden) | Open-source, audited, easy multi-device sync. |
-| **[KeePassXC](https://keepassxc.org/)** | Local file (`.kdbx`) | Offline security purists, no cloud dependency, Argon2id KDF. |
-| **[Proton Pass](https://proton.me/pass)** | Open-source cloud | End-to-end encrypted, audited, privacy-first Swiss ecosystem. |
-| **[pass](https://www.passwordstore.org/)** | CLI (GPG + Git) | Minimalist Unix philosophy. |
-
-### How to Disable Built-in Password Prompts
-If you use an external manager, disable Firefox's built-in password saving prompts completely by adding this to `user-overrides.js`:
-```js
-user_pref("signon.rememberSignons", false);
-```
-
-### How to Re-enable Address and Card Autofill
-YuzuFox turns both off in `user.js`, so a change made in Settings lasts only until the next restart. To keep them on, add this to `user-overrides.js`:
-```js
-user_pref("extensions.formautofill.addresses.enabled", true);
-user_pref("extensions.formautofill.creditCards.enabled", true);
-```
-
----
-
-## Scrolling & Ergonomics
-
-- **MSD Physics Smoothing**: Employs Mass-Spring-Damper physics simulation (`general.smoothScroll.msdPhysics.enabled = true`) to calculate natural motion curves in real time. This replaces Firefox's rigid step-based scroll easing with fluid inertia.
-- **Mouse Wheel Delta**: YuzuFox keeps `mousewheel.default.delta_multiplier_y` at default `100` to prevent JavaScript behavioral fingerprinting (`WheelEvent.deltaY` anomaly detection). If you are on a Linux desktop with a notched wheel and prefer faster scrolling (~300px per notch), you can add the following to `user-overrides.js`:
-  ```js
-  user_pref("mousewheel.default.delta_multiplier_y", 300);
-  ```
-- **Overscroll**: `apz.overscroll.enabled = true` (Firefox's own default, kept as-is) enables the subtle bounce animation when reaching the top or bottom of a page.
-
-To revert completely to stock mechanical scrolling:
-```js
-user_pref("general.smoothScroll.msdPhysics.enabled", false);
-```
-
-### Media Autoplay Exceptions
-Firefox already blocks media from playing audio automatically (`media.autoplay.default = 1` is Mozilla's default; YuzuFox leaves it untouched) to prevent intrusive auto-playing video ads with sound on news and blog pages.
-
-To allow media to autoplay on streaming sites (YouTube, Twitch, Spotify):
-1. Open the target website.
-2. Click the **permissions icon** (left of the address bar, next to the padlock).
-3. Find **Autoplay** and select **Allow Audio and Video**.
-
----
-
-## Hardware Acceleration & Resource Usage
-
-YuzuFox gives media, canvas, and shaders larger caches than stock. The page cache keeps Firefox's defaults: without the disk cache, Firefox downloads everything again after a restart.
-
-### Memory Caching
-| Preference | Default | YuzuFox | Purpose |
-| :--- | :--- | :--- | :--- |
-| `media.memory_cache_max_size` | `8192` | `65536` | 64 MB per media element buffer |
-| `gfx.canvas.accelerated.cache-size` | `256` | `512` | 512 MB accelerated canvas cache |
-
-### GPU Acceleration
-| Preference | Default | YuzuFox | Purpose |
-| :--- | :--- | :--- | :--- |
-| `gfx.webrender.precache-shaders` | `false` | `true` | Pre-compiles shaders to avoid first-paint stutter |
-| `gfx.webrender.program-binary-disk` | `false` (`true` on Windows) | `true` | Caches compiled shader binaries to disk |
+YuzuFox does not tune caches or networking. In tests with Firefox 162, the changes older versions made did not affect the Speedometer score, and turning the disk cache off, as other configurations do, made pages load about three times slower after a restart.
 
 ### Verifying Hardware Video Decoding
 To confirm that your GPU is decoding video rather than consuming CPU:
@@ -179,103 +76,16 @@ To confirm that your GPU is decoding video rather than consuming CPU:
 > [!TIP]
 > **Older iGPUs (H.264 fallback)**: If your CPU spikes to 100% on YouTube because an older GPU lacks native VP9/AV1 hardware decoding, install the [enhanced-h264ify](https://addons.mozilla.org/firefox/addon/enhanced-h264ify/) extension to force YouTube to serve lightweight H.264 streams that your GPU handles natively.
 
-### Low-RAM Profile Override (Systems with ≤ 4–6 GB RAM)
-If your system has limited physical memory, add these lines to `user-overrides.js`:
+### Media Autoplay Exceptions
+Firefox already blocks media from playing audio automatically. YuzuFox leaves this default alone.
 
-```js
-user_pref("gfx.canvas.accelerated.cache-size", 256);         // Stock canvas cache
-user_pref("browser.sessionhistory.max_total_viewers", 3);    // 3 back/forward pages
-user_pref("media.memory_cache_max_size", 8192);              // Stock, 8 MB per media stream
-```
-
----
-
-## Linux Font & Emoji Rendering
-
-Under Fingerprinting Protection (FPP), Firefox restricts font visibility to system-packaged fonts to avoid local font enumeration attacks. Minimal Linux installations may display tofu boxes for Asian diacritics or emojis if base fonts are missing.
-
-Install complete system font coverage:
-- **Arch Linux / CachyOS**:
-  ```bash
-  sudo pacman -S noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-jetbrains-mono
-  ```
-- **Fedora**:
-  ```bash
-  sudo dnf install google-noto-sans-cjk-fonts google-noto-color-emoji-fonts jetbrains-mono-fonts
-  ```
-- **Debian / Ubuntu**:
-  ```bash
-  sudo apt install fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-jetbrains-mono
-  ```
-
-### Linux Primary Clipboard Auto-Copy
-On Linux, selecting text normally overwrites the middle-click PRIMARY clipboard buffer. YuzuFox disables this (`clipboard.autocopy = false`) to prevent accidental overwrites of text you explicitly copied with `Ctrl + C`. To re-enable traditional X11 auto-copy:
-```js
-user_pref("clipboard.autocopy", true);
-```
+To allow media to autoplay on streaming sites (YouTube, Twitch, Spotify):
+1. Open the target website.
+2. Click the **permissions icon** (left of the address bar, next to the padlock).
+3. Find **Autoplay** and select **Allow Audio and Video**.
 
 ---
 
-## Container Tabs
+## DNS over HTTPS
 
-Firefox Multi-Account Containers let you separate cookies and sessions per tab:
-
-- Containers engine is enabled out of the box (`privacy.userContext.enabled = true`, `privacy.userContext.ui.enabled = true`).
-- Left-clicking the **+** button opens a normal tab instantly without interruption. Long-press or right-click the **+** button to open the container selection menu.
-- Install Mozilla's official [Multi-Account Containers extension](https://addons.mozilla.org/firefox/addon/multi-account-containers/) if you want automatic domain-to-container routing rules.
-
----
-
-## Troubleshooting
-
-### Handling Broken Websites (Smart Unbreak)
-If a strict banking portal, university login, or government service fails to load under Strict Tracking Protection or FPP, **never downgrade your browser-wide security settings**:
-
-1. Click the **shield icon** on the left of the address bar.
-2. Toggle **Enhanced Tracking Protection** to **OFF** for that specific website.
-3. Refresh the page.
-
-Firefox stores this exception exclusively for that single domain, keeping all your other browsing sessions fully hardened.
-
-### Inspecting Profile Preferences
-Check currently applied preferences by navigating to `about:config` or `about:support`.
-To check system-wide preferences, inspect `/usr/lib/firefox/browser/defaults/preferences/yuzu.js` or open `about:preferences`.
-
-### Reverting Profile Overrides
-If an individual website behaves unexpectedly, test without `user.js`. Newer Firefox versions on Linux may keep profiles in `~/.config/mozilla/firefox` instead of `~/.mozilla/firefox`; `about:support` shows the folder in use.
-```bash
-# Temporarily disable profile user.js
-mv ~/.mozilla/firefox/<profile>/user.js ~/.mozilla/firefox/<profile>/user.js.bak
-
-# Restore backup generated by installer
-mv ~/.mozilla/firefox/<profile>/user.js.yuzubak ~/.mozilla/firefox/<profile>/user.js
-```
-
-### Full Clean Uninstall
-```bash
-# Linux / macOS
-bash install.sh --uninstall --all
-
-# Windows
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -All
-```
-
----
-
-## Editing Preferences in Source
-
-`user.js` is automatically assembled by `build.py`. **Do not edit `user.js` directly in the repository root.**
-
-Source organization:
-- `src/user.js/10-network.js`: Sockets, speculative connections, prefetching
-- `src/user.js/20-privacy.js`: ETP Strict, HTTPS-Only, form security
-- `src/user.js/30-security.js`: TLS, certificate error pages, downloads
-- `src/user.js/40-telemetry-connections.js`: Startup pages, session storage
-- `src/user.js/50-ui-qol.js`: UI layout, search suggestions, URL bar, scroll settings
-- `src/user.js/60-os-specific.js`: Linux, Windows, macOS
-
-Rebuild after editing:
-```bash
-python3 build.py
-python3 build.py --check
-```
+YuzuFox leaves DNS at Firefox's defaults. Change it in `about:preferences#privacy`.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # YuzuFox — one installer for everything:
-#   1. system-wide settings (yuzu.js + policies.json, locked, sudo)
-#   2. per-profile tuning   (user.js, pick profiles, no sudo)
+#   1. system-wide settings (yuzu.js + policies.json, sudo)
+#   2. your own prefs       (user.js + user-overrides.js, pick profiles, no sudo)
 #
 # Supported platforms:
 #   Linux  (distro-packaged Firefox)
@@ -322,6 +322,23 @@ uninstall_system() {
 }
 
 # --- Per-profile actions ------------------------------------------------------
+# Firefox copies user.js into prefs.js, where the values outlive it. Drop the ones YuzuFox set
+# (same name and value) unless they are also in the file given as $2.
+reset_old_prefs() {
+  local dir="$1" keep="$2" tmp
+  [ -f "$dir/prefs.js" ] || return 0
+  tmp=$(mktemp "$dir/prefs.js.XXXXXX")
+  awk 'FILENAME == ARGV[1] { if (/^user_pref\(/) old[$0]; next }
+       FILENAME == ARGV[2] { delete old[$0]; next }
+       !($0 in old)' "$dir/user.js" "$keep" "$dir/prefs.js" > "$tmp"
+  if ! cmp -s "$tmp" "$dir/prefs.js"; then
+    cp -pf "$dir/prefs.js" "$dir/prefs.js.yuzubak"
+    cat "$tmp" > "$dir/prefs.js"
+    say_note "[~] Reset old YuzuFox values in prefs.js (backup: prefs.js.yuzubak)"
+  fi
+  rm -f "$tmp"
+}
+
 install_profiles() {
   say "Downloading user.js..."
   USERJS_TMP=$(mktemp -d)
@@ -333,7 +350,12 @@ install_profiles() {
     [ -d "$p" ] || { say_note "[!] Skipped missing profile ${PROFILE_NAME[$i]} ($p)"; continue; }
     if [ -f "$p/user.js" ]; then
       bak="user.js.yuzubak"
-      if grep -qE "$YUZU_MARKER" "$p/user.js"; then bak="user.js.yuzuprev"; fi
+      if grep -qE "$YUZU_MARKER" "$p/user.js"; then
+        bak="user.js.yuzuprev"
+        keep=/dev/null
+        [ -f "$p/user-overrides.js" ] && keep="$p/user-overrides.js"
+        reset_old_prefs "$p" "$keep"
+      fi
       cp -f "$p/user.js" "$p/$bak"
       say_note "[~] Existing user.js backed up to $bak"
     fi
@@ -356,6 +378,9 @@ uninstall_profiles() {
     if [ -f "$f" ] && ! grep -qE "$YUZU_MARKER" "$f"; then
       say_note "[!] Kept $f: it is not a YuzuFox file"
     elif [ -f "$f" ]; then
+      keep=/dev/null
+      [ -f "${PROFILE_PATH[$i]}/user-overrides.js" ] && keep="${PROFILE_PATH[$i]}/user-overrides.js"
+      reset_old_prefs "${PROFILE_PATH[$i]}" "$keep"
       rm -f "$f"
       say_note "[+] Removed $f"
     else

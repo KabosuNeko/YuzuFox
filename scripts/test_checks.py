@@ -2,23 +2,10 @@
 """Self-check for the config parsers: python3 scripts/test_checks.py (no network)."""
 
 import sys
-import tempfile
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
-import build
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_firefox as cf
-
-
-def build_accepts(text):
-    with tempfile.TemporaryDirectory() as tmp:
-        src = Path(tmp) / "10-test.js"
-        src.write_text(text, encoding="utf-8")
-        try:
-            build.parse_sources([src], Path(tmp))
-            return True
-        except SystemExit:
-            return False
 
 
 def errors(function, *args):
@@ -26,12 +13,6 @@ def errors(function, *args):
     function(*args)
     return len(cf.ERRORS)
 
-
-GOOD = '// note\nuser_pref("a.b", true);\n'
-assert build_accepts(GOOD)
-assert not build_accepts(GOOD + GOOD), "same pref twice"
-assert not build_accepts('user_pref("a.b", true)\n'), "missing semicolon"
-assert not build_accepts('user_prefs("a.b", true);\n'), "misspelled function"
 
 assert cf.parse_prefs('pref("a", "x, y", locked);\npref("b", 1);\n', "pref", "t") == [("a", "t", "string"), ("b", "t", "int")]
 assert errors(cf.parse_prefs, 'pref("a", ture);\npref("b", 1)\n', "pref", "t") == 2
