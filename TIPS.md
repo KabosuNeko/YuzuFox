@@ -60,7 +60,6 @@ The Evidence column uses three words:
 
 | Preference | What it changes | Why | Cost | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| `browser.download.start_downloads_in_tmp_dir` | Files you only open go to the temporary folder | The Downloads folder keeps only what you saved | Save the file yourself if you want to keep it | **Taste**. [Bug 1738574][bugtmp], [source][tmpdir] |
 | `browser.download.manager.addToRecentDocs` | Does not add downloads to the system's list of recent files | The list stays yours | You will not find them there | **Taste**. [Source][recent] |
 | `browser.download.alwaysOpenPanel` | Does not open the download panel for every download | Less in the way | Watch the toolbar button instead | **Taste**. [Default][panel] |
 | `browser.download.open_pdf_attachments_inline` | Opens PDF files in Firefox even when the website asks to download them | Read first, save if you need to | One more click to save | **Taste**. [Bug 1772569][bugpdf], [source][pdf] |
@@ -139,6 +138,7 @@ We tried or read about these and left them out.
 | Compile JavaScript earlier | Lower [JIT thresholds][jit] scored about 7% less in Speedometer: 21.7 instead of 23.3 | Measured on the same laptop, in a separate run |
 | Force video decoding on the GPU | Firefox does it already, except on drivers it knows to be broken and on NVIDIA under Linux | [Source][gfxinfo] |
 | Other cache and network changes from older versions | No difference in Speedometer or on the 60-file page | Measured on the same laptop |
+| Keep files you open in the temporary folder | If you edit such a file and save it, the changes can be gone after a restart | [Source][tmpdir] |
 | Global Privacy Control in normal windows | Websites can see it, and default Firefox sends it only in private windows | [71aceb5] |
 | Turn off Safe Browsing | You lose warnings about phishing and malware | [What it checks for downloads][apprep] |
 | HTTPS-Only mode | Firefox already tries HTTPS first. HTTPS-Only adds a warning page for the rest | [Source][httpsfirst] |
@@ -295,7 +295,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [bfpp]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/components/resistfingerprinting/RFPTargetsDefaultBaseline.inc#L8
 [bmmenu]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L1327
 [bugpdf]: https://bugzilla.mozilla.org/show_bug.cgi?id=1772569
-[bugtmp]: https://bugzilla.mozilla.org/show_bug.cgi?id=1738574
 [canvas]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/StaticPrefList.yaml#L7537
 [chrome]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L3729
 [closewin]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L1152

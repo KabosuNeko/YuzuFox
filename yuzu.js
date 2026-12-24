@@ -35,7 +35,6 @@ pref("network.auth.subresource-http-auth-allow", 1);
 pref("browser.xul.error_pages.expert_bad_cert", true);
 
 // --- Downloads ---
-pref("browser.download.start_downloads_in_tmp_dir", true);
 pref("browser.download.manager.addToRecentDocs", false);
 pref("browser.download.alwaysOpenPanel", false);
 pref("browser.download.open_pdf_attachments_inline", true);
