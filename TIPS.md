@@ -13,7 +13,7 @@ The [README](README.md) is the short version. This page has the reasons, the num
 
 ## Why these preferences
 
-A preference stays in `yuzu.js` when its value differs from Firefox's default, Firefox still reads it, and it has a benefit we can measure or a reason we can state. Three older ones stopped doing anything in Firefox 162 and are marked below. The tables compare with Firefox 162.0.2, on Linux unless a row says otherwise.
+A preference stays in `yuzu.js` when its value differs from Firefox's default, Firefox still reads it, and it has a benefit we can measure or a reason we can state. The tables compare with Firefox 162.0.2, on Linux unless a row says otherwise.
 
 The Evidence column uses three words:
 
@@ -67,13 +67,11 @@ The Evidence column uses three words:
 
 ### Interface
 
-All of this is taste, except where a row says that it does nothing.
+All of this is taste.
 
 | Preference | What it changes | Why | Cost | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | `toolkit.legacyUserProfileCustomizations.stylesheets` | Loads `userChrome.css` and `userContent.css` | Lets you restyle Firefox | Your styles can break after an update | **Taste**. [Default][chrome] |
-| `browser.compactmode.show` | **Nothing in Firefox 162** | Used to show the compact density option, which is now in Settings | None | [Source][compact], [Nova is always on][nova] |
-| `browser.urlbar.trimHttps`, `browser.urlbar.untrimOnUserInteraction.featureGate` | **Nothing in Firefox 162** | Used to hide `https://` in the address bar, which Firefox now does itself | None | [Trimming][trim], [untrimming][untrim], [override][helper], [on by default][scotch] |
 | `browser.tabs.insertAfterCurrent` | New tabs open next to the current one | Related tabs stay together | New tabs are not at the end | **Taste**. [Default][insert] |
 | `browser.tabs.closeWindowWithLastTab` | Closing the last tab keeps the window | No accidental exit | Close the window itself to quit | **Taste**. [Default][closewin] |
 | `browser.tabs.loadUILinkInTab`, `browser.tabs.loadUILinkInBackground`, `browser.bookmarks.openInTabClosesMenu` | Bookmarks and history open in background tabs, and the bookmark menu stays open after a middle-click or Ctrl-click | Open several in a row | You switch to the tab yourself | **Taste**. [Source][uilink], [background][uibg], [menu][bmmenu] |
@@ -301,7 +299,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [canvas]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/StaticPrefList.yaml#L7537
 [chrome]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L3729
 [closewin]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L1152
-[compact]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/customizableui/CustomizeMode.sys.mjs#L1955
 [conn]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L1136
 [d_AIControls]: https://firefox-admin-docs.mozilla.org/reference/policies/aicontrols/
 [d_DefaultSerialGuardSetting]: https://firefox-admin-docs.mozilla.org/reference/policies/defaultserialguardsetting/
@@ -332,7 +329,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [mobile]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/protections/content/protections.mjs#L436
 [msd]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/StaticPrefList.yaml#L7356
 [msdcode]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/layout/generic/ScrollAnimationMSDPhysics.cpp#L111
-[nova]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L2304
 [p_AIControls]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/enterprisepolicies/Policies.sys.mjs#L158
 [p_DefaultSerialGuardSetting]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/enterprisepolicies/Policies.sys.mjs#L1098
 [p_DisableFirefoxStudies]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/enterprisepolicies/Policies.sys.mjs#L1297
@@ -353,7 +349,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [pdf]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/uriloader/base/nsURILoader.cpp#L446
 [recent]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/components/downloads/DownloadPlatform.cpp#L146
 [recs]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L3129
-[scotch]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L521
 [serial]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/components/enterprisepolicies/EnterprisePoliciesParent.sys.mjs#L162
 [showpane]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/mozapps/extensions/content/aboutaddons-utils.mjs#L90
 [sidebar]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L2369
@@ -362,9 +357,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [sysprefs]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/Preferences.cpp#L6309
 [tmpdir]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/uriloader/exthandler/nsExternalHelperAppService.cpp#L424
 [trending]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs#L651
-[trim]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/modules/BrowserUIUtils.sys.mjs#L145
-[untrim]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/urlbar/content/UrlbarInputBase.mjs#L4397
-[helper]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/urlbar/UrlbarPrefs.sys.mjs#L1311
 [fonts]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/gfx/thebes/gfxFcPlatformFontList.cpp#L2248
 [ubassets]: https://github.com/gorhill/uBlock/blob/1.78.2/assets/assets.json
 [ublang]: https://github.com/gorhill/uBlock/blob/1.78.2/src/js/storage.js#L1476

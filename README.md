@@ -23,7 +23,7 @@ Not every reason is technical. More than half of the preferences are my taste in
 
 ## Why so few
 
-YuzuFox used to set about 190 preferences. Now it sets 44. Most of the others repeated Firefox's defaults or a policy, did nothing we could measure, or made the browser easier to recognize.
+YuzuFox used to set about 190 preferences. Now it sets 41. Most of the others repeated Firefox's defaults or a policy, did nothing we could measure, or made the browser easier to recognize.
 
 Some popular tweaks even make things worse. In our test, turning off the disk cache made a page load about three times slower after a restart. [TIPS.md](TIPS.md#why-not-more) has the numbers, including the bad ones.
 

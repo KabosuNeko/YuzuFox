@@ -41,12 +41,8 @@ pref("browser.download.alwaysOpenPanel", false);
 pref("browser.download.open_pdf_attachments_inline", true);
 
 // --- Interface ---
-// Allow userChrome.css and userContent.css, and the compact density option
+// Allow userChrome.css and userContent.css
 pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
-pref("browser.compactmode.show", true);
-// Address bar: hide https:// until you click
-pref("browser.urlbar.trimHttps", true);
-pref("browser.urlbar.untrimOnUserInteraction.featureGate", true);
 // Tabs: open next to the current one, keep the window when the last one closes
 pref("browser.tabs.insertAfterCurrent", true);
 pref("browser.tabs.closeWindowWithLastTab", false);
