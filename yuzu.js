@@ -58,6 +58,8 @@ pref("editor.truncate_user_pastes", false);
 pref("general.autoScroll", true);
 pref("browser.tabs.searchclipboardfor.middleclick", false);
 pref("ui.key.menuAccessKeyFocuses", false);
+// Block every video that starts by itself, not only those with sound
+pref("media.autoplay.default", 5);
 
 // --- Smooth scrolling ---
 pref("general.smoothScroll.msdPhysics.enabled", true);
@@ -67,3 +69,5 @@ pref("general.smoothScroll.msdPhysics.regularSpringConstant", 250);
 pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
 pref("general.smoothScroll.msdPhysics.slowdownMinDeltaRatio", "2.0");
 pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
+// Scroll three times as far per wheel step (percent)
+pref("mousewheel.default.delta_multiplier_y", 300);

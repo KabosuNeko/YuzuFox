@@ -79,14 +79,16 @@ All of this is taste.
 | `editor.truncate_user_pastes` | Does not cut text you paste into a field with a length limit | You see that the text is too long, instead of losing the end | You shorten it yourself | **Taste**. [Source][paste] |
 | `general.autoScroll`, `browser.tabs.searchclipboardfor.middleclick` | Middle-click scrolls the page, and middle-click on the new tab button does not search for the clipboard text. Already so on Windows | Same behavior on both systems | The new tab button no longer opens what you copied | **Taste**. [Scrolling][autoscroll], [button][middle] |
 | `ui.key.menuAccessKeyFocuses` | Pressing Alt alone does not open the menu bar | No accidental menu | Use F10 | **Taste**. [Source][alt] |
+| `media.autoplay.default` | Blocks every video that starts by itself. Firefox blocks only those with sound | Nothing moves until you want it to | You click play, also on sites where silent videos are useful | **Taste**. [Values][autoplay] |
 
 ### Smooth scrolling
 
 | Preference | What it changes | Why | Cost | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | `general.smoothScroll.msdPhysics.` `enabled`, `continuousMotionMaxDeltaMS`, `motionBeginSpringConstant`, `regularSpringConstant`, `slowdownMinDeltaMS`, `slowdownMinDeltaRatio`, `slowdownSpringConstant` | Scrolls with a softer, longer motion | It feels smoother to me | The page stops later: about 880 ms after one wheel step, against about 200 ms by default | **Taste**. [Defaults][msd], [source][msdcode] |
+| `mousewheel.default.delta_multiplier_y` | Scrolls three times as far per step | Less turning of the wheel | It also applies to touchpads, and websites can see the larger steps. Maps and other pages that use the wheel can move too fast | **Taste**. [Default][wheel], [source][wheelcode] |
 
-To go back, set `general.smoothScroll.msdPhysics.enabled` to `false` in `about:config`.
+To go back, open `about:config` and set `general.smoothScroll.msdPhysics.enabled` to `false`, and `mousewheel.default.delta_multiplier_y` to `100`.
 
 ### Policies
 
@@ -253,6 +255,13 @@ Your own `user.js` belongs in your profile folder, which `about:support` shows. 
 
 **CachyOS.** `yuzufox-git` replaces `cachyos-firefox-settings`, which turns Safe Browsing off completely. [`firefox-pure`](https://packages.cachyos.org/package/cachyos/x86_64/firefox-pure) pulls in that package by default, so install `yuzufox-git` first, then run `sudo pacman -S firefox-pure` and answer `y` when pacman asks to replace `firefox`. It runs only on Wayland. Its updates, including security fixes, can arrive later than those of `firefox`; compare with `pacman -Si firefox firefox-pure`.
 
+The `firefox` package comes with two settings that `firefox-pure` leaves to other packages: where to [find spelling dictionaries][dict], and to use the system language. If spell checking has no dictionary there, add these to your own `user.js`. We have not tested this with `firefox-pure`.
+
+```js
+user_pref("spellchecker.dictionary_path", "/usr/share/hunspell");
+user_pref("intl.locale.requested", "");
+```
+
 ## Everyday tips
 
 **AI features.** Blocked, not locked. Allow the ones you want in Settings, under **AI Controls**.
@@ -261,7 +270,7 @@ Your own `user.js` belongs in your profile folder, which `about:support` shows. 
 
 **DNS.** YuzuFox leaves DNS alone. Change it in `about:preferences#privacy`.
 
-**Autoplay.** Firefox already blocks videos that start with sound. To allow them on one site, click the permissions icon left of the address, find **Autoplay**, and choose **Allow Audio and Video**.
+**Autoplay.** YuzuFox blocks every video that starts by itself. Change this for all sites in `about:preferences#privacy`, under **Autoplay**. To allow them on one site, click the permissions icon left of the address, find **Autoplay**, and choose **Allow Audio and Video**.
 
 **Is the GPU decoding video?** Open `about:support` and look for hardware decoding under **Media**. Or play a 4K video and watch the GPU: `sudo intel_gpu_top` shows a `Video` bar on Intel, `nvtop` shows `DEC` on NVIDIA and AMD.
 
@@ -291,6 +300,7 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [apprep]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/components/reputationservice/ApplicationReputation.cpp#L1636
 [auth]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/StaticPrefList.yaml#L14979
 [autoscroll]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L256
+[autoplay]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/dom/media/autoplay/nsIAutoplay.idl#L13
 [badcert]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/content/net-error-card.mjs#L686
 [bfpp]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/components/resistfingerprinting/RFPTargetsDefaultBaseline.inc#L8
 [bmmenu]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L1327
@@ -313,6 +323,7 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [d_SearchEngines]: https://firefox-admin-docs.mozilla.org/reference/policies/searchengines/
 [d_SkipTermsOfUse]: https://firefox-admin-docs.mozilla.org/reference/policies/skiptermsofuse/
 [d_UserMessaging]: https://firefox-admin-docs.mozilla.org/reference/policies/usermessaging/
+[dict]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/extensions/spellcheck/hunspell/glue/mozHunspell.cpp#L242
 [findall]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L487
 [findmodal]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/toolkit/modules/FinderHighlighter.sys.mjs#L379
 [formfill]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L3012
@@ -364,4 +375,6 @@ python3 scripts/test_checks.py     # Self-check for the script above, no network
 [uibg]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/app/profile/firefox.js#L1172
 [uilink]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/places/PlacesUIUtils.sys.mjs#L908
 [unloaddoc]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/browser/components/tabbrowser/docs/tab-unloading.md#L3
+[wheel]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/all.js#L1819
+[wheelcode]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/dom/events/EventStateManager.cpp#L7890
 [wrap]: https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_2_RELEASE/modules/libpref/init/StaticPrefList.yaml#L20859

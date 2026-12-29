@@ -18,12 +18,12 @@ Not every reason is technical. More than half of the preferences are my taste in
 - **Blocks AI features** until you allow them. Page translation stays, because it runs on your device.
 - **Installs uBlock Origin** with its default lists. [They should be enough for most people](TIPS.md#ublock-origin).
 - **Protects privacy** with Firefox's fingerprinting protection and DuckDuckGo. Search suggestions and form history are off.
-- **Changes the interface** a little: softer scrolling, new tabs next to the current one, middle-click scrolling, `userChrome.css`.
+- **Changes the interface** a little: softer and faster scrolling, no videos that start by themselves, new tabs next to the current one, middle-click scrolling, `userChrome.css`.
 - **Leaves alone** Safe Browsing, certificate checks, updates, and DNS.
 
 ## Why so few
 
-YuzuFox used to set about 190 preferences. Now it sets 40. Most of the others repeated Firefox's defaults or a policy, did nothing we could measure, or made the browser easier to recognize.
+YuzuFox used to set about 190 preferences. Now it sets 42. Most of the others repeated Firefox's defaults or a policy, did nothing we could measure, or made the browser easier to recognize.
 
 Some popular tweaks even make things worse. In our test, turning off the disk cache made a page load about three times slower after a restart. [TIPS.md](TIPS.md#why-not-more) has the numbers, including the bad ones.
 
