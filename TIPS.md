@@ -2,6 +2,14 @@
 
 What each setting does, and what to do when something goes wrong. Costs are listed only where there is one.
 
+## If a website breaks
+
+1. Click the shield in the address bar and turn protection off for that site.
+2. Still broken? Click uBlock's icon, then the power button, and reload.
+3. If step 2 helped and you added filter lists, turn off the last one you added.
+
+This should be rare, because Mozilla's fixes for broken sites stay on.
+
 ## Preferences
 
 These are the defaults in `yuzu.js`. You can change all of them in `about:config`.
@@ -70,7 +78,7 @@ These are in `policies.json`. Telemetry, studies, tracking protection, the Terms
 | `OverridePostUpdatePage` | No "What's New" tab after an update | |
 | `DontCheckDefaultBrowser` | Does not ask to be the default browser | |
 | `NoDefaultBookmarks` | New profiles start without Mozilla's bookmarks | |
-| `EnableTrackingProtection` | Sets tracking protection to [Strict](#standard-or-strict), with Mozilla's fixes for broken sites | A page can break now and then |
+| `EnableTrackingProtection` | Sets tracking protection to [Strict](#standard-or-strict), with Mozilla's fixes for broken sites | A page can [break now and then](#if-a-website-breaks) |
 | `AIControls` | Blocks AI features, except translation | Also blocks speech recognition and image descriptions in PDF files. Allow them in Settings, under **AI Controls** |
 | `SearchEngines` | Makes DuckDuckGo the default. Adds Startpage (type `sp` and a space) and DuckDuckGo Lite (`dl`) | |
 | `FirefoxSuggest` | No Firefox Suggest results in the address bar | |
@@ -102,8 +110,6 @@ YuzuFox sets Firefox's own **Strict** mode, in all windows. It:
 
 When Mozilla adds something to Strict, you get it with the Firefox update.
 
-**If a website breaks,** click the shield in the address bar and turn protection off for that site. This should be rare, because Mozilla's fixes for broken sites stay on.
-
 **Settings shows Strict, but you cannot change it there.** Firefox accepts Strict from a configuration file only if it is locked. To choose for yourself, close Firefox, delete the `EnableTrackingProtection` block from [`policies.json`](#installation-details), and start Firefox again. It goes back to Standard. The installers put the block back when you update; pacman keeps your version.
 
 ## uBlock Origin
@@ -114,8 +120,6 @@ The default lists are enough for most people. To add one, open uBlock's dashboar
 - **Regions, languages** has lists for local ads, for example **ABPVN List** for Vietnamese. uBlock turns one on by itself only if it matches the language of Firefox.
 
 Do not install a second ad blocker.
-
-**If a website breaks,** click uBlock's icon, then the power button, and reload. If that helps, turn off the list you added last.
 
 ## Settings older versions changed
 

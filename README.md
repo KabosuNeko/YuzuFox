@@ -61,7 +61,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 `yuzu.js` only sets defaults. Change anything in Settings, `about:config`, or your own `user.js`, and your choice wins.
 
-A few things in `policies.json` are locked, such as telemetry and Strict tracking protection. If a website breaks, click the shield in the address bar and turn protection off for that site. You can also [remove Strict](TIPS.md#standard-or-strict).
+A few things in `policies.json` are locked, such as telemetry and Strict tracking protection. You can [remove Strict](TIPS.md#standard-or-strict) if you do not want it.
+
+**If a website breaks,** click the shield in the address bar and turn protection off for that site. [More steps](TIPS.md#if-a-website-breaks) if that does not help.
 
 ## Update and uninstall
 
