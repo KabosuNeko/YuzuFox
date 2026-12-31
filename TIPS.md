@@ -128,7 +128,7 @@ Do not install a second ad blocker.
 
 **If a website breaks,** click uBlock's icon, then the power button, and reload. If that helps, turn off the list you added last.
 
-## Settings Older Versions Changed
+## Settings older versions changed
 
 YuzuFox 162.0.2 and older set about 190 preferences. Many now go back to Firefox's defaults. To keep the most noticeable ones, put these in your own `user.js`:
 

@@ -1,10 +1,10 @@
 # YuzuFox
 
-A small Firefox configuration: `policies.json`, `yuzu.js`, and two installers. `TIPS.md` holds the reason for every preference.
+A small Firefox configuration: `policies.json`, `yuzu.js`, and two installers. `TIPS.md` says what each setting does and what it costs. The reasons and test results are in the commit messages.
 
 ## Goals, by weight
 
-Less bloat 30, performance 25, working websites and easy maintenance 25, a fingerprint that is not too unique 20.
+Privacy, including a fingerprint that is not too unique 30, less bloat 25, working websites and easy maintenance 25, performance 20.
 
 ## Adding or removing a preference
 
