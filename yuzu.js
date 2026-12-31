@@ -45,7 +45,6 @@ pref("browser.bookmarks.openInTabClosesMenu", false);
 // Find in page: highlight every match and dim the rest
 pref("findbar.highlightAll", true);
 pref("findbar.modalHighlight", true);
-pref("view_source.wrap_long_lines", true);
 // Keep text you copied when an editor would otherwise cut a long paste
 pref("editor.truncate_user_pastes", false);
 // Linux: middle-click scrolls, Alt alone does not open the menu

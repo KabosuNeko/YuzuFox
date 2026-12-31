@@ -47,7 +47,6 @@ These are my taste.
 | `browser.tabs.closeWindowWithLastTab` | Keeps the window when you close the last tab | |
 | `browser.tabs.loadUILinkInTab`, `browser.tabs.loadUILinkInBackground`, `browser.bookmarks.openInTabClosesMenu` | Opens bookmarks and history in background tabs, and keeps the bookmark menu open after a middle-click or Ctrl-click | |
 | `findbar.highlightAll`, `findbar.modalHighlight` | Find in page marks every match and dims the rest | |
-| `view_source.wrap_long_lines` | Wraps long lines in View Source | |
 | `editor.truncate_user_pastes` | Does not cut text you paste into a field with a length limit | You shorten it yourself |
 | `general.autoScroll`, `browser.tabs.searchclipboardfor.middleclick` | Middle-click scrolls the page, and on the new tab button does not search for the clipboard text. Already so on Windows | |
 | `ui.key.menuAccessKeyFocuses` | Pressing Alt alone does not open the menu bar | Use F10 |
