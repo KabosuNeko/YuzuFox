@@ -19,8 +19,6 @@ These are the defaults in `yuzu.js`. You can change all of them in `about:config
 | Preference | What it does | Cost |
 | :--- | :--- | :--- |
 | `extensions.getAddons.showPane`, `extensions.htmlaboutaddons.recommendations.enabled` | Hides recommended add-ons | |
-| `browser.contentblocking.report.show_mobile_app` | Hides the mobile app banner in `about:protections` | |
-| `browser.urlbar.trending.featureGate` | Hides trending searches | |
 | `browser.urlbar.groupLabels.enabled` | Hides headings such as "Firefox Suggest" in the address bar | |
 | `browser.aboutConfig.showWarning` | Skips the warning page of `about:config` | |
 | `sidebar.visibility` | Hides the strip of sidebar icons | Open the sidebar from the toolbar or a shortcut |
@@ -34,14 +32,6 @@ These are the defaults in `yuzu.js`. You can change all of them in `about:config
 | `browser.search.suggest.enabled` | Does not send what you type to the search engine before you press Enter | No search suggestions |
 | `browser.formfill.enable` | Does not remember what you type into forms and search boxes | |
 | `signon.autofillForms` | Fills in passwords saved in Firefox only after you click the field. Other password managers are not affected | One more click to log in |
-| `signon.formlessCapture.enabled`, `signon.privateBrowsingCapture.enabled` | Does not offer to save passwords from private windows or pages without a login form | Add those in `about:logins` |
-
-### Security
-
-| Preference | What it does | Cost |
-| :--- | :--- | :--- |
-| `network.auth.subresource-http-auth-allow` | Content from another site cannot open a login prompt that looks like it belongs to the page | A page that relies on it will not load that content |
-| `browser.xul.error_pages.expert_bad_cert` | Shows the details on certificate error pages right away | The button to continue is one click closer too |
 
 ### Downloads, interface, and scrolling
 

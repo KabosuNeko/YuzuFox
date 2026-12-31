@@ -64,7 +64,6 @@
     },
     "UserMessaging": {
       "FeatureRecommendations": false,
-      "ExtensionRecommendations": false,
       "UrlbarInterventions": false,
       "SkipOnboarding": true,
       "FirefoxLabs": false,

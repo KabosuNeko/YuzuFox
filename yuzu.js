@@ -11,8 +11,6 @@ pref("browser.tabs.unloadOnLowMemory", true);
 // --- Promotions ---
 pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
-pref("browser.contentblocking.report.show_mobile_app", false);
-pref("browser.urlbar.trending.featureGate", false);
 pref("browser.urlbar.groupLabels.enabled", false);
 pref("browser.aboutConfig.showWarning", false);
 pref("sidebar.visibility", "hide-launcher");
@@ -29,15 +27,6 @@ pref("browser.search.suggest.enabled", false);
 pref("browser.formfill.enable", false);
 // Fill in saved passwords only after a click, so scripts on a page cannot read them before
 pref("signon.autofillForms", false);
-// Do not offer to save passwords from private windows or pages without a login form
-pref("signon.formlessCapture.enabled", false);
-pref("signon.privateBrowsingCapture.enabled", false);
-
-// --- Security ---
-// Do not let embedded content from other sites ask for a login
-pref("network.auth.subresource-http-auth-allow", 1);
-// Show details on certificate errors
-pref("browser.xul.error_pages.expert_bad_cert", true);
 
 // --- Downloads ---
 pref("browser.download.manager.addToRecentDocs", false);

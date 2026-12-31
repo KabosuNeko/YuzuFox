@@ -8,7 +8,21 @@
   </p>
 </div>
 
-YuzuFox changes a setting only when there is a reason, and [TIPS.md](TIPS.md) says what each one does. How tabs, downloads, and scrolling behave is my taste.
+A small Firefox configuration for daily use: fast, no bloat, and enough privacy for most people. Websites keep working, and the few that break take one click to fix.
+
+## Why YuzuFox
+
+Many Firefox configurations change hundreds of settings. Some of those only repeat Firefox's defaults, some no longer do anything, and some break websites or slow pages down. A long list is hard to maintain, and every extra change can make your browser easier to recognize.
+
+YuzuFox did this too, with about 190 preferences. Now it has about 40, and a setting stays only if it:
+
+- differs from Firefox's default
+- still works in the current Firefox
+- does something you can notice or measure
+
+Some of them are my taste, such as how tabs, downloads, and scrolling behave. [TIPS.md](TIPS.md) says what each one does.
+
+**YuzuFox is not for you if privacy matters more than everything else.** It blocks trackers, but it does not hide your IP address or make you anonymous. Look at [Tor Browser](https://www.torproject.org/), [Mullvad Browser](https://mullvad.net/browser), or [Arkenfox](https://github.com/arkenfox/user.js) instead.
 
 ## What it does
 
