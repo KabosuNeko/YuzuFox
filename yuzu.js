@@ -27,6 +27,8 @@ pref("browser.tabs.crashReporting.sendReport", false);
 pref("browser.search.suggest.enabled", false);
 // Do not save what you type into forms and search boxes
 pref("browser.formfill.enable", false);
+// Fill in saved passwords only after a click, so scripts on a page cannot read them before
+pref("signon.autofillForms", false);
 // Do not offer to save passwords from private windows or pages without a login form
 pref("signon.formlessCapture.enabled", false);
 pref("signon.privateBrowsingCapture.enabled", false);

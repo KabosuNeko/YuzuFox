@@ -33,6 +33,7 @@ These are the defaults in `yuzu.js`. You can change all of them in `about:config
 | `browser.tabs.crashReporting.sendReport` | Leaves "send report" unticked when a tab crashes | |
 | `browser.search.suggest.enabled` | Does not send what you type to the search engine before you press Enter | No search suggestions |
 | `browser.formfill.enable` | Does not remember what you type into forms and search boxes | |
+| `signon.autofillForms` | Fills in passwords saved in Firefox only after you click the field. Other password managers are not affected | One more click to log in |
 | `signon.formlessCapture.enabled`, `signon.privateBrowsingCapture.enabled` | Does not offer to save passwords from private windows or pages without a login form | Add those in `about:logins` |
 
 ### Security
@@ -133,7 +134,6 @@ YuzuFox 162.0.2 and older set about 190 preferences. Many now go back to Firefox
 
 ```js
 user_pref("dom.security.https_only_mode", true);                 // HTTPS-Only mode
-user_pref("signon.autofillForms", false);                        // Fill in passwords only after a click
 user_pref("extensions.formautofill.addresses.enabled", false);   // No address autofill
 user_pref("extensions.formautofill.creditCards.enabled", false); // No card autofill
 // Do not send details of downloaded programs to Google. Firefox then misses new malware
