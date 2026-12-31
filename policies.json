@@ -9,6 +9,12 @@
     "OverridePostUpdatePage": "",
     "DontCheckDefaultBrowser": true,
     "NoDefaultBookmarks": true,
+    "EnableTrackingProtection": {
+      "Category": "strict",
+      "BaselineExceptions": true,
+      "ConvenienceExceptions": true,
+      "Locked": true
+    },
     "AIControls": {
       "Default": {
         "Value": "blocked",

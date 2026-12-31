@@ -8,24 +8,16 @@
   </p>
 </div>
 
-Most Firefox configurations change far more than they need to. That makes them hard to read and harder to maintain. YuzuFox changes a setting only when there is a reason, and [writes the reason down](TIPS.md#why-these-preferences).
-
-Not every reason is technical. More than half of the preferences are my taste in how tabs, downloads, and scrolling behave, and they are marked that way.
+YuzuFox changes a setting only when there is a reason, and [TIPS.md](TIPS.md) says what each one does. How tabs, downloads, and scrolling behave is my taste.
 
 ## What it does
 
 - **Removes** telemetry, studies, sponsored content, onboarding, and promotions.
 - **Blocks AI features** until you allow them. Page translation stays, because it runs on your device.
-- **Installs uBlock Origin** with its default lists. [They should be enough for most people](TIPS.md#ublock-origin).
-- **Protects privacy** with Firefox's fingerprinting protection and DuckDuckGo. Search suggestions and form history are off.
+- **Installs uBlock Origin**, with its [default lists](TIPS.md#ublock-origin).
+- **Protects privacy** with Firefox's Strict tracking protection, Global Privacy Control, and DuckDuckGo. Search suggestions and form history are off.
 - **Changes the interface** a little: softer and faster scrolling, no videos that start by themselves, new tabs next to the current one, middle-click scrolling, `userChrome.css`.
 - **Leaves alone** Safe Browsing, certificate checks, updates, and DNS.
-
-## Why so few
-
-YuzuFox used to set about 190 preferences. Now it sets 42. Most of the others repeated Firefox's defaults or a policy, did nothing we could measure, or made the browser easier to recognize.
-
-Some popular tweaks even make things worse. In our test, turning off the disk cache made a page load about three times slower after a restart. [TIPS.md](TIPS.md#why-not-more) has the numbers, including the bad ones.
 
 ## Install
 
@@ -53,7 +45,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 ## Make it yours
 
-`yuzu.js` only sets defaults. Change anything in Settings, `about:config`, or your own `user.js`, and your choice wins. Tracking protection stays at Standard; if you prefer Strict, [pick it in Settings](TIPS.md#standard-or-strict).
+`yuzu.js` only sets defaults. Change anything in Settings, `about:config`, or your own `user.js`, and your choice wins.
+
+A few things in `policies.json` are locked, such as telemetry and Strict tracking protection. If a website breaks, click the shield in the address bar and turn protection off for that site. You can also [remove Strict](TIPS.md#standard-or-strict).
 
 ## Update and uninstall
 

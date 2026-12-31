@@ -18,8 +18,11 @@ pref("browser.aboutConfig.showWarning", false);
 pref("sidebar.visibility", "hide-launcher");
 
 // --- Privacy ---
-// Fingerprinting protection of Strict, without the rest of Strict
-pref("privacy.fingerprintingProtection", true);
+// Strict tracking protection is in policies.json, because it cannot be a default here
+// Ask websites not to sell or share your data
+pref("privacy.globalprivacycontrol.enabled", true);
+// Do not tick "send report" for you when a tab crashes
+pref("browser.tabs.crashReporting.sendReport", false);
 // Do not send what you type in the address bar to the search engine
 pref("browser.search.suggest.enabled", false);
 // Do not save what you type into forms and search boxes

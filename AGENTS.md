@@ -9,16 +9,17 @@ Less bloat 30, performance 25, working websites and easy maintenance 25, a finge
 ## Adding or removing a preference
 
 - It must differ from Firefox's default, still exist in stable Firefox, and have a measurement or a clear reason.
-- Update the tables in `TIPS.md` in the same change.
-- Use `policies.json` for telemetry, promotions, AI, search engines, and extensions. Use `yuzu.js` for everything else: it only sets defaults, so the user can always change them.
+- Update the tables in `TIPS.md` in the same change: what it does, and its cost if there is one. Test details and source links go in the commit message.
+- Use `policies.json` for telemetry, promotions, AI, search engines, extensions, and tracking protection. Use `yuzu.js` for everything else: it only sets defaults, so the user can always change them.
 
 ## Settled decisions
 
 Reopen one only with new evidence.
 
-- Tracking protection is Standard, not Strict: Strict blocked little beyond uBlock and can break websites.
-- `privacy.fingerprintingProtection` is set on its own: it gives that part of Strict without the blocking.
-- Global Privacy Control stays at Firefox's default (private windows only): websites can see the change.
+- Privacy first, at a moderate level. A website that breaks now and then is acceptable if the user can fix it in one click.
+- Tracking protection is Strict, through the `EnableTrackingProtection` policy, so that it follows Mozilla's changes to Strict. The policy locks the choice in Settings; that is accepted. `browser.contentblocking.category` as a default in `yuzu.js` does nothing: Firefox resets it to Standard at startup.
+- Firefox's exceptions for broken sites stay on. That needs `Locked` in the policy: without it, Firefox turns the convenience exceptions off at every start.
+- Global Privacy Control is on: websites can see it, but it breaks nothing.
 - The disk cache stays on: without it, pages load from the network after every restart.
 - Safe Browsing stays on: turning it off removes phishing and malware warnings.
 - uBlock's lists are not set by policy: that overwrites the user's choice at every start.
