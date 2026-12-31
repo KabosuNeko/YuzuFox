@@ -16,7 +16,9 @@ Privacy, including a fingerprint that is not too unique 30, less bloat 25, worki
 
 Reopen one only with new evidence.
 
-- Privacy first, at a moderate level. A website that breaks now and then is acceptable if the user can fix it in one click.
+- YuzuFox is for daily use: fast, simple, and private enough for most people. It is not for users who put privacy above everything else; do not add settings for them.
+- When in doubt, leave it out. Every extra setting needs maintenance and can make the browser easier to recognize. Remove a setting when nobody would notice that it is gone.
+- Moderate privacy. A website that breaks now and then is acceptable if the user can fix it in one click.
 - Tracking protection is Strict, through the `EnableTrackingProtection` policy, so that it follows Mozilla's changes to Strict. The policy locks the choice in Settings; that is accepted. `browser.contentblocking.category` as a default in `yuzu.js` does nothing: Firefox resets it to Standard at startup.
 - Firefox's exceptions for broken sites stay on. That needs `Locked` in the policy: without it, Firefox turns the convenience exceptions off at every start.
 - Global Privacy Control is on: websites can see it, but it breaks nothing.
